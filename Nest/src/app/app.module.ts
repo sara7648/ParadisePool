@@ -12,7 +12,10 @@ import { UsersController } from '../users/users.controller';
 import { PaymentDetailsController } from '../payment-details/payment-details.controller';
 import { PaymentDetailsService } from 'src/payment-details/payment-details.service';
 import { PaymentDetailsModule } from 'src/payment-details/payment-details.module';
-import { CreditDetails, CreditDetailsSchema } from 'src/Schemas/credit-details.schema';
+import {
+  CreditDetails,
+  CreditDetailsSchema,
+} from 'src/Schemas/credit-details.schema';
 import { CoursesService } from 'src/courses/courses.service';
 import { CoursesController } from 'src/courses/courses.controller';
 import { ScheduleController } from 'src/schedule/schedule.controller';
@@ -24,16 +27,25 @@ import { ScheduleModule } from 'src/schedule/schedule.module';
 import { SubscriptionController } from 'src/subscription/subscription.controller';
 import { SubscriptionService } from 'src/subscription/subscription.service';
 import { SubscriptionModule } from 'src/subscription/subscription.module';
-import { Subscription, SubscriptionSchema } from 'src/Schemas/subscription/subscription';
+import {
+  Subscription,
+  SubscriptionSchema,
+} from 'src/Schemas/subscription/subscription';
 import { SatisfactionService } from 'src/Satisfaction/satisfaction.service';
 import { SatisfactionModule } from 'src/Satisfaction/satisfaction.module';
 import { SatisfactionController } from 'src/Satisfaction/satisfaction.controller';
 import { CommentsController } from 'src/Comments/comments.controller';
 import { CommentsModule } from 'src/Comments/comments.module';
 import { CommentsService } from 'src/Comments/comments.service';
-import { Satisfaction, SatisfactionSchema } from 'src/Schemas/satisfaction/satisfaction';
+import {
+  Satisfaction,
+  SatisfactionSchema,
+} from 'src/Schemas/satisfaction/satisfaction';
 import { CommentSchema, Comments } from 'src/Schemas/comments/comments';
-import { Enrollment, EnrollmentSchema } from 'src/Schemas/Enrollment/enrollment';
+import {
+  Enrollment,
+  EnrollmentSchema,
+} from 'src/Schemas/Enrollment/enrollment';
 import { EnrollmentService } from 'src/enrollement/enrollment.service';
 import { EnrollementController } from 'src/enrollement/enrollment.controller';
 import { EnrollementModule } from 'src/enrollement/enrollment.module';
@@ -53,7 +65,7 @@ import { EmailModule } from 'src/email/email.module';
     //   ,
     //   defaults: {
     //     from: '<paradisepool232@gmail.com>',
-    //   },     
+    //   },
     //   preview: true,
     // }),
     MailerModule.forRoot({
@@ -71,25 +83,62 @@ import { EmailModule } from 'src/email/email.module';
       },
       preview: true,
     }),
-    MongooseModule.forFeature([{ name: Subscription.name, schema: SubscriptionSchema }]),
-    MongooseModule.forFeature([{ name: Satisfaction.name, schema: SatisfactionSchema }]),
+    MongooseModule.forFeature([
+      { name: Subscription.name, schema: SubscriptionSchema },
+    ]),
+    MongooseModule.forFeature([
+      { name: Satisfaction.name, schema: SatisfactionSchema },
+    ]),
     MongooseModule.forFeature([{ name: Comments.name, schema: CommentSchema }]),
-    MongooseModule.forFeature([{ name: Enrollment.name, schema: EnrollmentSchema }]),
+    MongooseModule.forFeature([
+      { name: Enrollment.name, schema: EnrollmentSchema },
+    ]),
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
-    MongooseModule.forFeature([{ name: CreditDetails.name, schema: CreditDetailsSchema }]),
-    MongooseModule.forFeature([{ name: Schedule.name, schema: ScheduleSchema }]),
+    MongooseModule.forFeature([
+      { name: CreditDetails.name, schema: CreditDetailsSchema },
+    ]),
+    MongooseModule.forFeature([
+      { name: Schedule.name, schema: ScheduleSchema },
+    ]),
     MongooseModule.forFeature([{ name: Courses.name, schema: CourseSchema }]),
     MongooseModule.forFeature([{ name: ddd.name, schema: dddSchema }]),
   ],
-  controllers: [AppController, AuthController, UsersController, PaymentDetailsController
-    , CoursesController, ScheduleController,
-    SubscriptionController, SatisfactionController, CommentsController, EnrollementController, EmailController],
-  providers: [CoursesService, AppService, UsersModule, UsersService, JwtService, AuthService,
-    PaymentDetailsService, PaymentDetailsModule,
-    CoursesModule, ScheduleModule, CoursesService, ScheduleService, SubscriptionModule,
-    SubscriptionService, SatisfactionService,
-    SatisfactionModule, CommentsModule, CommentsService, EnrollmentService, EnrollementModule,
-    EmailModule, EmailService],
+  controllers: [
+    AppController,
+    AuthController,
+    UsersController,
+    PaymentDetailsController,
+    CoursesController,
+    ScheduleController,
+    SubscriptionController,
+    SatisfactionController,
+    CommentsController,
+    EnrollementController,
+    EmailController,
+  ],
+  providers: [
+    CoursesService,
+    AppService,
+    UsersModule,
+    UsersService,
+    JwtService,
+    AuthService,
+    PaymentDetailsService,
+    PaymentDetailsModule,
+    CoursesModule,
+    ScheduleModule,
+    CoursesService,
+    ScheduleService,
+    SubscriptionModule,
+    SubscriptionService,
+    SatisfactionService,
+    SatisfactionModule,
+    CommentsModule,
+    CommentsService,
+    EnrollmentService,
+    EnrollementModule,
+    EmailModule,
+    EmailService,
+  ],
 })
-export class AppModule {
-}
+export class AppModule {}

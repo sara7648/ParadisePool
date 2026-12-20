@@ -6,13 +6,14 @@ import { ScheduleController } from './schedule.controller';
 // import { CoursesService } from 'src/courses/courses.service';
 // import { CoursesModule } from 'src/courses/courses.module';
 
-
 @Module({
-    imports: [
-        MongooseModule.forFeature([{ name: Schedule.name, schema: ScheduleSchema }])
-    ],
-    providers: [ScheduleService],
-    exports: [ScheduleService],
-    controllers: [ScheduleController],
+  imports: [
+    MongooseModule.forFeature([
+      { name: Schedule.name, schema: ScheduleSchema },
+    ]),
+  ],
+  providers: [ScheduleService],
+  exports: [ScheduleService],
+  controllers: [ScheduleController],
 })
-export class ScheduleModule { }
+export class ScheduleModule {}

@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards, } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { SatisfactionService } from './satisfaction.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Role } from 'src/Roles/Role.enum';
@@ -10,15 +19,20 @@ import { AuthService } from 'src/auth/auth.service';
 
 @Controller('satisfaction')
 export class SatisfactionController {
-
-  constructor(private satisfactionService: SatisfactionService, private authService: AuthService) { }
+  constructor(
+    private satisfactionService: SatisfactionService,
+    private authService: AuthService,
+  ) {}
 
   @HttpCode(HttpStatus.CREATED)
   @Post('add')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(Role.Admin, Role.User)
   async add(@Body() satisfaction: Satisfaction, @Req() request) {
-    return await this.satisfactionService.create(this.authService.extractTokenFromHeader(request), satisfaction);
+    return await this.satisfactionService.create(
+      this.authService.extractTokenFromHeader(request),
+      satisfaction,
+    );
   }
 
   @HttpCode(HttpStatus.OK)
@@ -33,7 +47,8 @@ export class SatisfactionController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(Role.Admin, Role.User)
   checkSatisfaction(@Req() request) {
-    return this.satisfactionService.checkSatisfaction(this.authService.extractTokenFromHeader(request));
+    return this.satisfactionService.checkSatisfaction(
+      this.authService.extractTokenFromHeader(request),
+    );
   }
-
 }

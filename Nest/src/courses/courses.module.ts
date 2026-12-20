@@ -9,16 +9,17 @@ import { JwtService } from '@nestjs/jwt';
 import { ScheduleService } from 'src/schedule/schedule.service';
 
 @Module({
-    imports: [MongooseModule.forFeature([{ name: Courses.name, schema: CourseSchema }])],
-    providers: [CoursesService,
-        {
-            provide: APP_GUARD,
-            useClass: RolesGuard
-        },
-    ],
-    exports: [CoursesService],
-    controllers: [CoursesController],
+  imports: [
+    MongooseModule.forFeature([{ name: Courses.name, schema: CourseSchema }]),
+  ],
+  providers: [
+    CoursesService,
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
+  exports: [CoursesService],
+  controllers: [CoursesController],
 })
-export class CoursesModule {
-
-}
+export class CoursesModule {}

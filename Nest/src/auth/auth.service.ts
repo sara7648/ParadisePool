@@ -1,4 +1,12 @@
-import { HttpException, HttpStatus, Inject, Injectable, NotFoundException, UnauthorizedException, forwardRef } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  forwardRef,
+} from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { jwtConstants } from './constants';
@@ -12,21 +20,21 @@ export class AuthService {
   constructor(
     @Inject(forwardRef(() => UsersService)) private userService: UsersService,
     private jwtService: JwtService,
-  ) { }
+  ) {}
 
   async signIn(email: string, password: string) {
     const user = {
-      firstName: "",
-      lastName: "",
+      firstName: '',
+      lastName: '',
       email: email,
-      phone: "",
-      address: "",
-      password: "",
-      role: Role.User
-    }
+      phone: '',
+      address: '',
+      password: '',
+      role: Role.User,
+    };
     const foundUser = await this.userService.findOne(user as User);
     if (!foundUser) {
-      throw new NotFoundException("User not exist! please register!!");
+      throw new NotFoundException('User not exist! please register!!');
     }
     if (!(await bcrypt.compare(password, foundUser.password))) {
       throw new UnauthorizedException();
@@ -49,21 +57,18 @@ export class AuthService {
   }
 
   async decoded(token: string) {
-    let decodedToken: { [x: string]: string; };
+    let decodedToken: { [x: string]: string };
     try {
       decodedToken = await this.jwtService.verifyAsync(token, {
         secret: jwtConstants.secret,
       });
       return decodedToken;
-    }
-    catch (error) {
+    } catch (error) {
       const status = HttpStatus.UNAUTHORIZED;
-      throw new HttpException({ message: error.message, status }, HttpStatus.UNAUTHORIZED);
+      throw new HttpException(
+        { message: error.message, status },
+        HttpStatus.UNAUTHORIZED,
+      );
     }
   }
-
 }
-
-
-
-

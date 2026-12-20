@@ -1,14 +1,14 @@
-import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { Types } from "mongoose";
-import { UserDocument } from "../user.schema";
-import { ApiProperty } from "@nestjs/swagger";
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
+import { UserDocument } from '../user.schema';
+import { ApiProperty } from '@nestjs/swagger';
 
 export type SubscriptionDocument = Subscription & Document;
 
 export enum SubscriptionType {
   Weekly = 'Weekly',
   Monthly = 'Monthly',
-  Yearly = "Yearly",
+  Yearly = 'Yearly',
 }
 
 export function getPrice(type: SubscriptionType): number {
@@ -25,22 +25,17 @@ export function getPrice(type: SubscriptionType): number {
 }
 @Schema()
 export class Subscription {
-
-
   @ApiProperty()
   @Prop({ required: true })
   SubscriptionType: SubscriptionType;
-
 
   @ApiProperty()
   @Prop({ required: true })
   StartDate: Date;
 
-
   @ApiProperty()
   @Prop({ required: true })
   EndDate: Date;
-
 
   @ApiProperty()
   @Prop({ type: Types.ObjectId, ref: 'User' })
