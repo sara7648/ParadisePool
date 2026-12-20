@@ -1,144 +1,97 @@
-import { styled } from '@mui/material/styles'
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
+import Card from '@mui/material/Card'
+import CardActionArea from '@mui/material/CardActionArea'
+import Grid from '@mui/material/Grid'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useNavigate } from 'react-router-dom'
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
+import PoolIcon from '@mui/icons-material/Pool'
+import ForumIcon from '@mui/icons-material/Forum'
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import { Link as RouterLink } from 'react-router-dom'
 import image from '../assets/SwimmingPool/DreamShaper_v7_A_swimming_pool_without_swimmers_with_a_lot_of_1.jpg'
 import image2 from '../assets/SwimmingPool/DreamShaper_v7_Background_of_blue_water_with_bubbles_1.jpg'
 import image3 from '../assets/SwimmingPool/water-droplets-blue-water-drops-splashes-drop-water-close-up-blue-water-drop-macro-1024x596.jpg'
+import PageHeader from './common/PageHeader'
 
-const images = [
+const sections = [
   {
     url: image,
     title: 'Users',
-    width: '33.3%',
+    text: 'View members, their subscriptions and feedback. Edit or remove accounts.',
+    icon: <PeopleAltIcon />,
     navigateTo: '/manageUsers',
   },
   {
     url: image2,
     title: 'Courses',
-    width: '33.3%',
-    navigateTo: '/ManageCourses',
+    text: 'Add new courses, edit existing ones and see who registered.',
+    icon: <PoolIcon />,
+    navigateTo: '/manageCourses',
   },
   {
     url: image3,
-    title: 'Contact',
-    width: '33.3%',
+    title: 'Messages',
+    text: 'Read messages from swimmers and reply to them.',
+    icon: <ForumIcon />,
     navigateTo: '/manageContact',
   },
-  
 ]
 
-const ImageButton = styled(ButtonBase)(({}) => ({
-  position: 'relative',
-  width: '100%',
-  height: '100%',
-  '&:hover, &.Mui-focusVisible': {
-    zIndex: 1,
-    '& .MuiImageBackdrop-root': {
-      opacity: 0.15,
-    },
-    '& .MuiImageMarked-root': {
-      opacity: 0,
-    },
-    '& .MuiTypography-root': {
-      border: '4px solid currentColor',
-    },
-  },
-}))
-
-const ImageSrc = styled('span')({
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: 0,
-  bottom: 0,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center 40%',
-})
-
-const Image = styled('span')(({ theme }) => ({
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: 0,
-  bottom: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: theme.palette.common.white,
-}))
-
-const ImageBackdrop = styled('span')(({ theme }) => ({
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: 0,
-  bottom: 0,
-  backgroundColor: theme.palette.common.black,
-  opacity: 0.4,
-  transition: theme.transitions.create('opacity'),
-}))
-
-const ImageMarked = styled('span')(({ theme }) => ({
-  height: 3,
-  width: 18,
-  backgroundColor: theme.palette.common.white,
-  position: 'absolute',
-  bottom: -2,
-  left: 'calc(50% - 9px)',
-  transition: theme.transitions.create('opacity'),
-}))
-
 export default function Management() {
-  const nav = useNavigate()
-
-  const handleImageClick = (navigateTo: string) => {
-    nav(navigateTo)
-  }
-
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        width: '90vw',
-        height: '90vh',
-        overflow: 'hidden',
-      }}
-    >
-      {images.map((image:any) => (
-        <ImageButton
-          focusRipple
-          key={image.title}
-          style={{
-            width: image.width,
-          }}
-          onClick={() => handleImageClick(image.navigateTo)}
-        >
-          <ImageSrc style={{ backgroundImage: `url(${image.url})` }} />
-          <ImageBackdrop className="MuiImageBackdrop-root" />
-          <Image>
-            <Typography
-              component="span"
-              variant="subtitle1"
-              color="inherit"
-              sx={{
-                fontFamily: 'revert',
-                fontSize: 'larger',
-                position: 'relative',
-                p: 6,
-                pt: 4,
-                pb: (theme) => `calc(${theme.spacing(1)} + 15px)`,
-              }}
-            >
-              {image.title}
-              <ImageMarked className="MuiImageMarked-root" />
-            </Typography>
-          </Image>
-        </ImageButton>
-      ))}
-    </Box>
+    <>
+      <PageHeader
+        icon={<AdminPanelSettingsIcon />}
+        title="Management"
+        subtitle="Manage the pool's users, courses and messages."
+      />
+      <Grid container spacing={3}>
+        {sections.map((section) => (
+          <Grid item xs={12} md={4} key={section.title}>
+            <Card sx={{ height: '100%', transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
+              <CardActionArea component={RouterLink} to={section.navigateTo} sx={{ height: '100%' }}>
+                <Box
+                  sx={{
+                    height: 160,
+                    backgroundImage: `linear-gradient(180deg, rgba(1,40,70,0.05), rgba(1,40,70,0.55)), url(${section.url})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    p: 2,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 3,
+                      display: 'grid',
+                      placeItems: 'center',
+                      bgcolor: 'background.paper',
+                      color: 'primary.main',
+                      boxShadow: 2,
+                    }}
+                  >
+                    {section.icon}
+                  </Box>
+                </Box>
+                <Box sx={{ p: 2.5 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Typography variant="h6" component="h2">{section.title}</Typography>
+                    <ArrowForwardIcon color="primary" />
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {section.text}
+                  </Typography>
+                </Box>
+              </CardActionArea>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
+    </>
   );
-  
 }

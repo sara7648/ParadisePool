@@ -10,7 +10,6 @@ import Tooltip from '@mui/material/Tooltip';
 import PersonAdd from '@mui/icons-material/PersonAdd';
 import Settings from '@mui/icons-material/Settings';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
-import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -22,8 +21,9 @@ import Button from '@mui/material/Button';
 import MailIcon from '@mui/icons-material/Mail';
 import TextField from '@mui/material/TextField';
 import Grid from '@mui/material/Grid';
-import { Badge, Typography, styled } from '@mui/material';
-import updateGif from '../assets/SwimmingPool/404-error-dribbble-800x600.gif'
+import { Alert, Badge, Typography } from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import { ServerErrorState, StateView } from './common/StateViews';
 
 interface UserDetails {
     firstName: string;
@@ -39,34 +39,6 @@ interface TempUserDetails {
     firstName: string;
     email: string;
 }
-const StyledBadge = styled(Badge)(({ theme }) => ({
-    '& .MuiBadge-badge': {
-        backgroundColor: '#44b700',
-        color: '#44b700',
-        boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
-        '&::after': {
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            borderRadius: '50%',
-            animation: 'ripple 1.2s infinite ease-in-out',
-            border: '1px solid currentColor',
-            content: '""',
-        },
-    },
-    '@keyframes ripple': {
-        '0%': {
-            transform: 'scale(.8)',
-            opacity: 1,
-        },
-        '100%': {
-            transform: 'scale(2.4)',
-            opacity: 0,
-        },
-    },
-}));
 
 export default function AccountMenu({ userChanger, showAccountMenu, setShowAccountMenu, setIsManager }: any) {
     const nav = useNavigate();
@@ -110,7 +82,7 @@ export default function AccountMenu({ userChanger, showAccountMenu, setShowAccou
     const handleLogOut = () => {
         setShowAccountMenu(false);
         setIsManager(false);
-        RemoveCookie(); // Commented for now, as it's not provided in the code
+        RemoveCookie();
         nav('/');
     };
 
@@ -145,35 +117,27 @@ export default function AccountMenu({ userChanger, showAccountMenu, setShowAccou
         fetchDetails();
     }, [userChanger]);
 
+    const initial = (tempDetail.firstName[0] || '?').toUpperCase();
+
     return (
         <Fragment>
             {showAccountMenu && (
-                <Box sx={{ display: 'flex', alignItems: 'center', textAlign: 'center' }}>
-                    {(newReply > 0) ?
-                        <Tooltip title="Account settings">
-                            <StyledBadge
-                                overlap="circular"
-                                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                                variant="dot"
-                                onClick={handleClick}
-                            >
-                                <Avatar sx={{ width: 32, height: 32, backgroundColor: "blue" }} >{tempDetail.firstName[0]}</Avatar>
-                            </StyledBadge>
-                        </Tooltip>
-                        :
-                        <Tooltip title="Account settings">
-                            <IconButton
-                                onClick={handleClick}
-                                size="small"
-                                sx={{ ml: 2 }}
-                                aria-controls={open ? 'account-menu' : undefined}
-                                aria-haspopup="true"
-                                aria-expanded={open ? 'true' : undefined}
-                            >
-                                <Avatar sx={{ width: 32, height: 32, backgroundColor: "blue" }}>{tempDetail.firstName[0]}</Avatar>
-                            </IconButton>
-                        </Tooltip>
-                    }
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Tooltip title="Account">
+                        <IconButton
+                            onClick={handleClick}
+                            size="small"
+                            sx={{ ml: 1 }}
+                            aria-label="Account menu"
+                            aria-controls={open ? 'account-menu' : undefined}
+                            aria-haspopup="true"
+                            aria-expanded={open ? 'true' : undefined}
+                        >
+                            <Badge color="error" variant="dot" overlap="circular" invisible={!(newReply > 0)}>
+                                <Avatar sx={{ width: 38, height: 38, bgcolor: 'primary.main', fontWeight: 700 }}>{initial}</Avatar>
+                            </Badge>
+                        </IconButton>
+                    </Tooltip>
                 </Box>
             )}
             <Menu
@@ -186,20 +150,16 @@ export default function AccountMenu({ userChanger, showAccountMenu, setShowAccou
                     elevation: 0,
                     sx: {
                         overflow: 'visible',
-                        filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+                        filter: 'drop-shadow(0px 4px 16px rgba(15,42,61,0.16))',
                         mt: 1.5,
-                        '& .MuiAvatar-root': {
-                            width: 32,
-                            height: 32,
-                            ml: -0.5,
-                            mr: 1,
-                        },
+                        minWidth: 260,
+                        borderRadius: 3,
                         '&:before': {
                             content: '""',
                             display: 'block',
                             position: 'absolute',
                             top: 0,
-                            right: 14,
+                            right: 18,
                             width: 10,
                             height: 10,
                             bgcolor: 'background.paper',
@@ -211,197 +171,202 @@ export default function AccountMenu({ userChanger, showAccountMenu, setShowAccou
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             >
-                <MenuItem>
-                    <Avatar /> {tempDetail.firstName}
-                </MenuItem>
-                <MenuItem>
-                    <AlternateEmailIcon /> {tempDetail.email}
-                </MenuItem>
+                <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Avatar sx={{ bgcolor: 'primary.main', fontWeight: 700 }}>{initial}</Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 700 }} noWrap>{tempDetail.firstName || 'My account'}</Typography>
+                        <Typography variant="body2" color="text.secondary" noWrap>{tempDetail.email}</Typography>
+                    </Box>
+                </Box>
                 <Divider />
                 {
-                    newReply > 0 && <MenuItem onClick={handleNavigationMessages}>
+                    newReply > 0 && <MenuItem onClick={handleNavigationMessages} sx={{ py: 1.25 }}>
                         <ListItemIcon>
-                            <Badge color="success" badgeContent={newReply} max={9}>
-                                <MailIcon />
+                            <Badge color="error" badgeContent={newReply} max={9}>
+                                <MailIcon fontSize="small" />
                             </Badge>
                         </ListItemIcon>
                         New messages
                     </MenuItem>
                 }
-                <MenuItem onClick={handleNavigation}>
+                <MenuItem onClick={() => setShowModal(true)} sx={{ py: 1.25 }}>
+                    <ListItemIcon>
+                        <Settings fontSize="small" />
+                    </ListItemIcon>
+                    Account settings
+                </MenuItem>
+                <MenuItem onClick={handleNavigation} sx={{ py: 1.25 }}>
                     <ListItemIcon>
                         <PersonAdd fontSize="small" />
                     </ListItemIcon>
                     Add another account
                 </MenuItem>
-                <MenuItem onClick={() => setShowModal(true)}>
-                    <ListItemIcon>
-                        <Settings fontSize="small" />
-                    </ListItemIcon>
-                    Settings
-                </MenuItem>
-                <MenuItem onClick={handleLogOut}>
-                    <ListItemIcon>
+                <Divider />
+                <MenuItem onClick={handleLogOut} sx={{ py: 1.25, color: 'error.main' }}>
+                    <ListItemIcon sx={{ color: 'inherit' }}>
                         <ExitToAppIcon fontSize="small" />
                     </ListItemIcon>
-                    Logout
+                    Log out
                 </MenuItem>
             </Menu>
 
-            <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="xs" fullWidth>
+            <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
+                <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pr: 1.5 }}>
+                    {update == 200 ? 'Account settings' : 'Edit your details'}
+                    <IconButton aria-label="Close" onClick={() => setShowModal(false)}>
+                        <CloseIcon />
+                    </IconButton>
+                </DialogTitle>
                 {(update === 0 || update === 400 || update === 421) &&
-                    <>
-                        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', paddingRight: '8px', color: 'blue' }}>
-                            Change User Details
-                            <IconButton className="close-button" onClick={() => setShowModal(false)}>
-                                <CloseIcon />
-                            </IconButton>
-                        </DialogTitle>
-                        <DialogContent dividers>
-                            <Box component="form" sx={{ mt: 3 }} onSubmit={handleSubmit}>
-                                <Grid container spacing={2}>
-                                    <Grid item xs={12} sm={6}>
-                                        <TextField
-                                            required
-                                            autoComplete="given-name"
-                                            name="firstName"
-                                            fullWidth
-                                            id="firstName"
-                                            label="First Name"
-                                            value={details.firstName}
-                                            autoFocus
-                                            onChange={(e) => setDetails({ ...details, firstName: e.target.value })}
-                                            inputProps={{
-                                                pattern: "[A-Za-zא-ת]+",
-                                                title: "Please enter only letters", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
-                                    <Grid item xs={12} sm={6}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            id="lastName"
-                                            label="Last Name"
-                                            name="lastName"
-                                            value={details.lastName}
-                                            autoComplete="family-name"
-                                            onChange={(e) => setDetails({ ...details, lastName: e.target.value })}
-                                            inputProps={{
-                                                pattern: "[A-Za-zא-ת]+",
-                                                title: "Only letters", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            id="email"
-                                            label="Email Address"
-                                            name="email"
-                                            value={details.email}
-                                            autoComplete="email"
-                                            onChange={(e) => setDetails({ ...details, email: e.target.value })}
-                                            inputProps={{
-                                                pattern: "^[a-zA-Z0-9]+@[a-zA-Z]+\.[a-zA-Z]+$", // Only accept letters (no numbers or special characters)
-                                                title: "Adjust to this pattern  john@example.com", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
-                                    <Grid item xs={12} sm={6}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            id="phone"
-                                            label="Phone"
-                                            name="phone"
-                                            value={details.phone}
-                                            autoComplete="phone"
-                                            onChange={(e) => setDetails({ ...details, phone: e.target.value })}
-                                            inputProps={{
-                                                pattern: "[0-9]{9,10}",
-                                                title: "9 or 10 digits", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
-                                    <Grid item xs={12} sm={6}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            id="address"
-                                            label="Address"
-                                            name="address"
-                                            value={details.address}
-                                            autoComplete="address"
-                                            onChange={(e) => setDetails({ ...details, address: e.target.value })}
-                                            inputProps={{
-                                                pattern: "[a-zA-Z ]+[0-9]+",
-                                                title: "Adjust to this pattern: Your address XXX(number of building)", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            name="prevPassword"
-                                            label="Prev Password"
-                                            type="password"
-                                            id="prevPassword"
-                                            value={details.prevPassword}
-                                            autoComplete="new-password"
-                                            onChange={(e) => setDetails({ ...details, prevPassword: e.target.value })}
-                                            inputProps={{
-                                                pattern: "^.{6,8}$",
-                                                title: "Lengthed 6-8 chars", // Error message to display when pattern doesn't match
-                                            }} />
-
-                                    </Grid>
-                                    <Grid item>
-                                        {(update == 400 || update == 421) && (
-                                            <Typography variant="caption" color="error">
-                                                Error Password!!
-                                            </Typography>
-                                        )}
-                                    </Grid>
-
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            required
-                                            fullWidth
-                                            name="password"
-                                            label="New Password"
-                                            type="password"
-                                            id="password"
-                                            value={details.password}
-                                            autoComplete="new-password"
-                                            onChange={(e) => setDetails({ ...details, password: e.target.value })}
-                                            inputProps={{
-                                                pattern: "^.{6,8}$",
-                                                title: "Lengthed 6-8 chars", // Error message to display when pattern doesn't match
-                                            }} />
-                                    </Grid>
+                    <DialogContent dividers>
+                        <Box component="form" onSubmit={handleSubmit}>
+                            {(update == 400 || update == 421) && (
+                                <Alert severity="error" sx={{ mb: 2 }}>
+                                    Your current password is incorrect. Please try again.
+                                </Alert>
+                            )}
+                            <Grid container spacing={2}>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        autoComplete="given-name"
+                                        name="firstName"
+                                        fullWidth
+                                        id="firstName"
+                                        label="First name"
+                                        value={details.firstName}
+                                        autoFocus
+                                        onChange={(e) => setDetails({ ...details, firstName: e.target.value })}
+                                        inputProps={{
+                                            pattern: "[A-Za-zא-ת]+",
+                                            title: "Please enter only letters",
+                                        }} />
                                 </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        id="lastName"
+                                        label="Last name"
+                                        name="lastName"
+                                        value={details.lastName}
+                                        autoComplete="family-name"
+                                        onChange={(e) => setDetails({ ...details, lastName: e.target.value })}
+                                        inputProps={{
+                                            pattern: "[A-Za-zא-ת]+",
+                                            title: "Only letters",
+                                        }} />
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        id="email"
+                                        label="Email address"
+                                        name="email"
+                                        value={details.email}
+                                        autoComplete="email"
+                                        onChange={(e) => setDetails({ ...details, email: e.target.value })}
+                                        inputProps={{
+                                            pattern: "^[a-zA-Z0-9]+@[a-zA-Z]+\\.[a-zA-Z]+$",
+                                            title: "Adjust to this pattern  john@example.com",
+                                        }} />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        id="phone"
+                                        label="Phone"
+                                        name="phone"
+                                        value={details.phone}
+                                        autoComplete="tel"
+                                        onChange={(e) => setDetails({ ...details, phone: e.target.value })}
+                                        inputProps={{
+                                            pattern: "[0-9]{9,10}",
+                                            title: "9 or 10 digits",
+                                        }} />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        id="address"
+                                        label="Address"
+                                        name="address"
+                                        value={details.address}
+                                        autoComplete="street-address"
+                                        onChange={(e) => setDetails({ ...details, address: e.target.value })}
+                                        inputProps={{
+                                            pattern: "[a-zA-Z ]+[0-9]+",
+                                            title: "Adjust to this pattern: Your address XXX(number of building)",
+                                        }} />
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 1 }}>
+                                        Confirm with your password
+                                    </Typography>
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        name="prevPassword"
+                                        label="Current password"
+                                        type="password"
+                                        id="prevPassword"
+                                        value={details.prevPassword}
+                                        autoComplete="current-password"
+                                        error={update == 400 || update == 421}
+                                        onChange={(e) => setDetails({ ...details, prevPassword: e.target.value })}
+                                        inputProps={{
+                                            pattern: "^.{6,8}$",
+                                            title: "Lengthed 6-8 chars",
+                                        }} />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        required
+                                        fullWidth
+                                        name="password"
+                                        label="New password"
+                                        type="password"
+                                        id="password"
+                                        value={details.password}
+                                        autoComplete="new-password"
+                                        helperText="6 to 8 characters"
+                                        onChange={(e) => setDetails({ ...details, password: e.target.value })}
+                                        inputProps={{
+                                            pattern: "^.{6,8}$",
+                                            title: "Lengthed 6-8 chars",
+                                        }} />
+                                </Grid>
+                            </Grid>
 
-                                <Button
-                                    type="submit"
-                                    fullWidth
-                                    variant="contained"
-                                    sx={{ mt: 3, mb: 2 }}
-                                >
-                                    Apply Settings
-                                </Button>
-                            </Box>
-                        </DialogContent></>}
+                            <Button
+                                type="submit"
+                                fullWidth
+                                variant="contained"
+                                size="large"
+                                sx={{ mt: 3 }}
+                            >
+                                Save changes
+                            </Button>
+                        </Box>
+                    </DialogContent>}
+                {![0, 200, 400, 421].includes(update) && <DialogContent dividers>
+                    <ServerErrorState compact onRetry={() => setUpdate(0)} />
+                </DialogContent>}
                 {update == 200 && <DialogContent dividers>
-
-                    <><DialogTitle sx={{ display: 'flex', justifyContent: 'right', paddingRight: '8px', color: 'blue' }}>
-                        <IconButton className="close-button" onClick={() => setShowModal(false)}>
-                            <CloseIcon />
-                        </IconButton>
-                    </DialogTitle>
-                        <Typography variant="h3" gutterBottom color={'blue'} align={'center'}>
-                            <img src={updateGif} width={400} />
-                            updated!
-                        </Typography></>
-
-
+                    <StateView
+                        icon={<CheckCircleIcon />}
+                        tone="success"
+                        title="Your details were updated"
+                        message="The changes are saved to your account."
+                        actionLabel="Done"
+                        onAction={() => setShowModal(false)}
+                        compact
+                    />
                 </DialogContent>}
             </Dialog>
 

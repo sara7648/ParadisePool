@@ -1,25 +1,20 @@
-import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
 import Link from '@mui/material/Link';
-import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
-import LockOpenIcon from '@mui/icons-material/LockOpen';
 import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { loginUser } from '../api/api';
-import { useNavigate } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
+import CircularProgress from '@mui/material/CircularProgress';
+import { loginUser } from '../api/api';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-
-
-const defaultTheme = createTheme();
+import AuthCard, { usePasswordToggle } from './common/AuthCard';
 
 export default function SignIn() {
     const navigate = useNavigate();
     const [res, setRes] = useState<boolean | undefined>(true);
+    const [submitting, setSubmitting] = useState(false);
+    const password = usePasswordToggle();
     let response;
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -34,8 +29,9 @@ export default function SignIn() {
 
         const email = getValueOrDefault(data.get('email'), 'DefaultEmail');
         const password = getValueOrDefault(data.get('password'), 'DefaultPassword');
+        setSubmitting(true);
         response = await loginUser(email, password);
-        console.log(response);
+        setSubmitting(false);
 
         switch (response) {
             case true:
@@ -54,75 +50,57 @@ export default function SignIn() {
                 navigate("/sign-in");
                 break;
             default:
+                // No answer from the server, or an unexpected error.
+                setRes(undefined);
                 break;
         }
     };
 
     return (
-        <ThemeProvider theme={defaultTheme}>
-            {res === false && <Alert severity="error">Email address or password not found!</Alert>}
-            {res === undefined && <Alert severity="warning">Ooops... Fail to connect server, try later...</Alert>}
-            <Container component="main" maxWidth="xs">
-                <CssBaseline />
-                <Box
-                    sx={{
-                        marginTop: 8,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                    }}
+        <AuthCard title="Welcome back" subtitle="Sign in to manage your courses and subscription.">
+            {res === false && <Alert severity="error" sx={{ mb: 2 }}>The email address or password is incorrect.</Alert>}
+            {res === undefined && <Alert severity="warning" sx={{ mb: 2 }}>We can't reach the server right now. Please try again later.</Alert>}
+            <Box component="form" onSubmit={handleSubmit} noValidate>
+                <TextField
+                    margin="normal"
+                    required
+                    fullWidth
+                    id="email"
+                    label="Email address"
+                    name="email"
+                    autoComplete="email"
+                    autoFocus
+                />
+                <TextField
+                    margin="normal"
+                    required
+                    fullWidth
+                    name="password"
+                    label="Password"
+                    type={password.type}
+                    id="password"
+                    autoComplete="current-password"
+                    InputProps={{ endAdornment: password.adornment }}
+                />
+
+                <Button
+                    type="submit"
+                    fullWidth
+                    variant="contained"
+                    size="large"
+                    disabled={submitting}
+                    startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : undefined}
+                    sx={{ mt: 3, mb: 2 }}
                 >
-                    <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
-                        <LockOpenIcon />
-                    </Avatar>
-                    <Typography component="h1" variant="h5">
-                        Sign in
-                    </Typography>
-                    <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
-                        <TextField
-                            margin="normal"
-                            required
-                            fullWidth
-                            id="email"
-                            label="Email Address"
-                            name="email"
-                            autoComplete="email"
-                            autoFocus
-                        />
-                        <TextField
-                            margin="normal"
-                            required
-                            fullWidth
-                            name="password"
-                            label="Password"
-                            type="password"
-                            id="password"
-                            autoComplete="current-password"
-                        />
-                        
-                        <Button
-                            type="submit"
-                            fullWidth
-                            variant="contained"
-                            sx={{ mt: 3, mb: 2 }}
-                        >
-                            Sign In
-                        </Button>
-                        <Grid container>
-                            {/* <Grid item xs>
-                                <Link href="#" variant="body2">
-                                    Forgot password?
-                                </Link>
-                            </Grid> */}
-                            <Grid item>
-                                <Link href="/sign-up" variant="body2">
-                                    {"Don't have an account? Sign Up"}
-                                </Link>
-                            </Grid>
-                        </Grid>
-                    </Box>
-                </Box>
-            </Container>
-        </ThemeProvider>
+                    {submitting ? 'Signing in…' : 'Sign in'}
+                </Button>
+                <Typography variant="body2" color="text.secondary" align="center">
+                    Don't have an account?{' '}
+                    <Link component={RouterLink} to="/sign-up" sx={{ fontWeight: 600 }}>
+                        Sign up
+                    </Link>
+                </Typography>
+            </Box>
+        </AuthCard>
     );
 }

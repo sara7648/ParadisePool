@@ -116,6 +116,10 @@ import Schedule from './components/Schedule.tsx'
 import ManageUsers from './components/ManageUsers.tsx'
 import ManageContact from './components/ManageContact.tsx'
 import ManageCourses from './components/ManageCourses.tsx'
+import NotFound from './components/NotFound.tsx'
+import { ThemeProvider } from '@mui/material/styles'
+import CssBaseline from '@mui/material/CssBaseline'
+import theme from './theme.ts'
 
 const router = createBrowserRouter([
   {
@@ -192,12 +196,18 @@ const router = createBrowserRouter([
         path: 'schedule',
         Component: Schedule,
       },
-
+      {
+        path: '*',
+        Component: NotFound,
+      },
     ],
   },
 ])
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <Fragment>
-    <RouterProvider router={router} />
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <RouterProvider router={router} />
+    </ThemeProvider>
   </Fragment>,
 )

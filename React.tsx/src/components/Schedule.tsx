@@ -4,27 +4,95 @@ import interactionPlugin from '@fullcalendar/interaction';
 import { getCoursesType, getSchedule } from '../api/api';
 import { useEffect, useRef, useState } from 'react';
 import { CustomButtonInput } from '@fullcalendar/core/index.js';
-import { grey } from '@mui/material/colors';
-import { Alert } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import DownloadIcon from '@mui/icons-material/Download';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
 import ScheduleDetailCard from './ScheduleDetailCard';
+import PageHeader from './common/PageHeader';
+import { LoadingState, ServerErrorState, StateView } from './common/StateViews';
+import { colorForCourseType, prettyCourseType } from './common/courseVisuals';
 import { PDFDownloadLink, Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
+
+// Styles for the downloadable PDF of the month's schedule.
+const styles = StyleSheet.create({
+  page: {
+    backgroundColor: '#ffffff',
+    padding: 28,
+  },
+  title: {
+    fontSize: 20,
+    marginBottom: 4,
+    color: '#0277BD',
+  },
+  subtitle: {
+    fontSize: 10,
+    color: '#4A6275',
+    marginBottom: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E1EAF0',
+    borderBottomStyle: 'solid',
+    paddingVertical: 6,
+    fontSize: 11,
+  },
+  header: {
+    flexDirection: 'row',
+    paddingVertical: 6,
+    fontSize: 10,
+    color: '#4A6275',
+    borderBottomWidth: 1,
+    borderBottomColor: '#0277BD',
+    borderBottomStyle: 'solid',
+  },
+  course: {
+    width: '70%',
+  },
+  date: {
+    width: '30%',
+  },
+});
+
+const MyDoc = ({ events }: { events: any[] }) => (
+  <Document>
+    <Page size="A4" style={styles.page}>
+      <Text style={styles.title}>Paradise Pool schedule</Text>
+      <Text style={styles.subtitle}>{events.length} sessions</Text>
+      <View style={styles.header}>
+        <Text style={styles.course}>Session</Text>
+        <Text style={styles.date}>Date</Text>
+      </View>
+      {events.map((event: any, index: any) => (
+        <View style={styles.row} key={index}>
+          <Text style={styles.course}>{event.title}</Text>
+          <Text style={styles.date}>{event.date}</Text>
+        </View>
+      ))}
+    </Page>
+  </Document>
+);
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
 export default function ColumnSpanningDerived() {
   const [schedule, setSchedule] = useState([]);
   const [courseTypes, setCourseTypes] = useState<string[]>([]);
   const [error, setError] = useState("");
   const calendarRef = useRef<FullCalendar | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [clickedDateEvents, setClickedDateEvents] = useState<any[]>([]);
 
-  const getEventColor = (courseType: string) => {
-    const index = courseTypes.indexOf(courseType);
-    const colors = ['yellow', 'red', 'blue', 'green', 'pink', 'purple', 'turquoise', 'orange','brown'];
-
-    if (index !== -1) {
-      return colors[index];
-    } else {
-      return 'gray';
-    }
-  };
+  const getEventColor = (courseType: string) => colorForCourseType(courseTypes, courseType);
 
   const fetchSchedule = async (date: Date) => {
     try {
@@ -40,35 +108,25 @@ export default function ColumnSpanningDerived() {
     }
 
   };
+
+  const fetchInitialSchedule = async () => {
+    if (calendarRef.current) {
+      const currentDate = calendarRef.current.getApi().getDate();
+      const res = await getSchedule(currentDate);
+      if (res === undefined) {
+        setError("Ooops... Fail to connect server, try later...");
+      } else {
+        setSchedule(res);
+        setSelectedDate(currentDate); // Start on today's date
+        setClickedDateEvents(Array.isArray(res) ? res.filter((course: any) => sameDay(new Date(course.TimeBegin), currentDate)) : []);
+      }
+    }
+  };
+
   useEffect(() => {
     const fetchCourseTypes = async () => {
       const types = await getCoursesType();
       setCourseTypes(types);
-    };
-
-    const fetchInitialSchedule = async () => {
-      if (calendarRef.current) {
-        const currentDate = calendarRef.current.getApi().getDate();
-        const res = await getSchedule(currentDate);
-        if (res === undefined) {
-          setError("Ooops... Fail to connect server, try later...");
-        } else {
-          setSchedule(res);
-          setSelectedDate(currentDate); // Set the initial date to today's date
-          // Filter the schedule to get events for today's date
-          const todayEvents = res.filter((course: any) => {
-            const timeBegin = new Date(course.TimeBegin);
-            const eventYear = timeBegin.getFullYear();
-            const eventMonth = timeBegin.getMonth();
-            const eventDay = timeBegin.getDate();
-            const todayYear = currentDate.getFullYear();
-            const todayMonth = currentDate.getMonth();
-            const todayDay = currentDate.getDate();
-            return eventYear === todayYear && eventMonth === todayMonth && eventDay === todayDay;
-          });
-          setClickedDateEvents(todayEvents); // Set the initial clickedDateEvents to today's events
-        }
-      }
     };
 
     fetchCourseTypes();
@@ -102,7 +160,6 @@ export default function ColumnSpanningDerived() {
     }
   };
 
-  const [clickedDateEvents, setClickedDateEvents] = useState<any[]>([]);
   const handleDateClick = (arg: Date | any) => {
     const d = new Date(arg);
     let clickedDate: Date;
@@ -115,36 +172,24 @@ export default function ColumnSpanningDerived() {
     } else {
       clickedDate = arg.date;
     }
-    console.log('Clicked Date:', clickedDate);
-  
+
     setSelectedDate(clickedDate);
-  
-    // Filter the schedule to get events for the clicked day (all events starting on this day)
-    const clickedDateEvents = schedule.filter((course: any) => {
-      const timeBegin = new Date(course.TimeBegin);
-      const eventYear = timeBegin.getFullYear();
-      const eventMonth = timeBegin.getMonth();
-      const eventDay = timeBegin.getDate();
-  
-      const clickedYear = clickedDate.getFullYear();
-      const clickedMonth = clickedDate.getMonth();
-      const clickedDay = clickedDate.getDate();
-  
-      return eventYear === clickedYear && eventMonth === clickedMonth && eventDay === clickedDay;
-    });
-  
-    // Set the filtered events for the clicked day
+
+    // All sessions that start on the clicked day
+    const clickedDateEvents = (Array.isArray(schedule) ? schedule : []).filter((course: any) =>
+      sameDay(new Date(course.TimeBegin), clickedDate));
+
     setClickedDateEvents(clickedDateEvents);
   };
 
-  
+
   const customButtons: { [name: string]: CustomButtonInput } = {
     prev: {
-      text: '<',
+      text: '‹',
       click: handlePrevMonthClick,
     },
     next: {
-      text: '>',
+      text: '›',
       click: handleNextMonthClick,
     },
     today: {
@@ -153,121 +198,113 @@ export default function ColumnSpanningDerived() {
     },
   };
 
-  const events = schedule
+  const events = Array.isArray(schedule)
     ? schedule.map((course: any) => {
       const timeBegin = new Date(course.TimeBegin);
       const courseType = course.Course ? course.Course.CoursesType : 'N/A';
       const eventColor = getEventColor(courseType);
 
       return {
-        title: courseType + ' ' + timeBegin.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        title: prettyCourseType(courseType) + ' ' + timeBegin.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
         color: eventColor,
         date: timeBegin.toISOString().substring(0, 10),
       };
     }) : [];
 
-    const MyDoc = ({ events }: { events: any[] }) => (
-      <Document>
-        <Page size="A4" style={styles.page}>
-          <View style={styles.section}>
-            <Text style={styles.title}>Event Schedule</Text>
-            <View style={styles.table}>
-              {events.map((event: any, index: any) => (
-                <View style={styles.row} key={index}>
-                  <Text style={styles.course}>{event.title}</Text>
-                  <Text style={styles.date}>{event.date}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </Page>
-      </Document>
-    );
-    
-    // Define styles
-    const styles = StyleSheet.create({
-      page: {
-        backgroundColor: '#ffffff',
-        padding: 20,
-      },
-      section: {
-        margin: 10,
-        padding: 10,
-      },
-      title: {
-        fontSize: 20,
-        textAlign: 'center',
-        marginBottom: 10,
-      },
-      table: {
-        width: 'auto',
-      },
-      row: {
-        flexDirection: 'row',
-        borderBottomWidth: 1,
-        borderBottomColor: '#000',
-        borderBottomStyle: 'solid',
-        padding: 5,
-      },
-      course: {
-        width: '70%',
-        textAlign: 'left',
-      },
-      date: {
-        width: '30%',
-        textAlign: 'left',
-      },
-    });
-   
+  const sortedDayEvents = [...clickedDateEvents].sort(
+    (a, b) => new Date(a.TimeBegin).getTime() - new Date(b.TimeBegin).getTime());
+
+  const retry = () => {
+    setError('');
+    // The calendar mounts again once the error is cleared; wait a tick for its ref.
+    setTimeout(fetchInitialSchedule, 0);
+  };
 
   return (
-    // <Grid container spacing={2}>
-    <div style={{ width: '100%', display: 'grid', gridTemplateColumns: '25% 75%' }}>
-      {error && (
-        <Alert severity="warning">
-          Ooops... Fail to connect server, try later...
-        </Alert>
-      )}
-      <div>
-        {!error && selectedDate && (
-          <div style={{ backgroundColor: grey[100], height: '100%', padding: '16px', overflowY: 'auto' }}>
-            <h2>{selectedDate.toDateString()}</h2>
-            {clickedDateEvents.length > 0 && clickedDateEvents.map((event: any, index: number) => (
-              <><ScheduleDetailCard key={index} props={event} />
-                <br />
-              </>
-            ))}
-
-          </div>
-        )}
-      </div>
-      <div>
-        {!error && (
-          <div style={{ height: '90vh', width: '60vw', marginTop: 20, padding: 0 }}>
-            <FullCalendar
-              ref={calendarRef}
-              plugins={[dayGridPlugin, interactionPlugin]}
-              dateClick={handleDateClick}
-              weekends={true}
-              events={!error ? events : undefined}
-              customButtons={customButtons}
-            />
-          </div>
-        )}
-      </div>
-      <div>
-      {!error && (
-        <div>
-          <PDFDownloadLink document={<MyDoc events={events} />} fileName="schedule.pdf">
-            {({ blob, url, loading, error }) =>
-              loading ? 'Loading document...' : 'Download PDF'
-            }
+    <>
+      <PageHeader
+        icon={<CalendarMonthIcon />}
+        title="Pool schedule"
+        subtitle="Pick a day to see its sessions."
+        actions={!error && (
+          <PDFDownloadLink document={<MyDoc events={events} />} fileName="schedule.pdf" style={{ textDecoration: 'none' }}>
+            {({ loading }) => (
+              <Button variant="outlined" startIcon={<DownloadIcon />} disabled={loading}>
+                {loading ? 'Preparing PDF…' : 'Download PDF'}
+              </Button>
+            )}
           </PDFDownloadLink>
-        </div>
+        )}
+      />
+
+      {error ? (
+        <Paper variant="outlined"><ServerErrorState onRetry={retry} /></Paper>
+      ) : (
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={8}>
+            <Card sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+              <FullCalendar
+                ref={calendarRef}
+                plugins={[dayGridPlugin, interactionPlugin]}
+                dateClick={handleDateClick}
+                weekends={true}
+                events={events}
+                customButtons={customButtons}
+                height="auto"
+                dayMaxEvents={3}
+                eventDisplay="list-item"
+              />
+              {Array.isArray(courseTypes) && courseTypes.length > 0 && (
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 2 }}>
+                  {courseTypes.map((type) => (
+                    <Chip
+                      key={type}
+                      size="small"
+                      variant="outlined"
+                      label={prettyCourseType(type)}
+                      icon={<Box component="span" sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: getEventColor(type), ml: '8px !important' }} />}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card sx={{ p: 2.5, position: { md: 'sticky' }, top: { md: 96 } }}>
+              {!selectedDate ? (
+                <LoadingState compact label="Loading the schedule…" />
+              ) : (
+                <>
+                  <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+                    {selectedDate.toLocaleDateString('en-GB', { weekday: 'long' })}
+                  </Typography>
+                  <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
+                    {selectedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </Typography>
+                  {sortedDayEvents.length > 0 ? (
+                    <Stack spacing={1.5}>
+                      {sortedDayEvents.map((event: any, index: number) => (
+                        <ScheduleDetailCard
+                          key={event._id ?? index}
+                          props={event}
+                          color={getEventColor(event.Course?.CoursesType)}
+                        />
+                      ))}
+                    </Stack>
+                  ) : (
+                    <StateView
+                      compact
+                      icon={<EventBusyIcon />}
+                      title="No sessions on this day"
+                      message="Choose another day in the calendar."
+                    />
+                  )}
+                </>
+              )}
+            </Card>
+          </Grid>
+        </Grid>
       )}
-    </div>
-    </div>
-
-
+    </>
   );
 }

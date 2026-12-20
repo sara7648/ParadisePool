@@ -4,6 +4,10 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import Typography from '@mui/material/Typography';
 import Grid from '@mui/material/Grid';
+import Box from '@mui/material/Box';
+import InputAdornment from '@mui/material/InputAdornment';
+import { alpha } from '@mui/material/styles';
+import CreditCardIcon from '@mui/icons-material/CreditCard';
 import SharedContext from './SharedContext';
 import { checkCreditDetails } from '../api/api';
 
@@ -25,7 +29,7 @@ export default function PaymentForm() {
     rememberDetails,
     setRememberDetails,
     useStorageCreditDetails, setUseStorageCreditDetails,
-    storageCreditDetails,setStorageCreditDetails
+    storageCreditDetails, setStorageCreditDetails
   } = contextValue;
   const [displayCardNumber, setDisplayCardNumber] = useState('');
   const [displayExpDate, setDisplayExpDate] = useState('');
@@ -51,7 +55,7 @@ export default function PaymentForm() {
     const fetchCreditDetails = async () => {
       const res = await checkCreditDetails();
 
-      if (res.toString().length === 4) {
+      if (res && res.toString().length === 4) {
         setStorageCreditDetails(res);
       }
     };
@@ -60,7 +64,7 @@ export default function PaymentForm() {
   }, []);
 
   const handleNameChange = (value: string) => {
-    const input = value.replace(/[^a-zA-Z׳-׳×]/g, ''); // Remove non-letter characters
+    const input = value.replace(/[^a-zA-Zא-ת ]/g, ''); // Remove non-letter characters
     setNameCard(input);
   };
 
@@ -130,7 +134,7 @@ export default function PaymentForm() {
         break;
       case 'rememberDetails':
         setRememberDetails(event.target.checked);
-        break; 
+        break;
       case 'ownerId':
         handleIdChange(value);
         break;
@@ -139,27 +143,42 @@ export default function PaymentForm() {
     }
   };
 
+  const hasSavedCard = Boolean(storageCreditDetails);
+
   return (
     <React.Fragment>
-      <Typography variant="h6" gutterBottom>
-        Total payment: {totalSum}
-      </Typography>
-      <Grid container spacing={3}>
-      <Grid item xs={12} md={6}>
-          <TextField
-            required
-            id="ownerId"
-            name="ownerId"
-            label="Id"
-            fullWidth
-            autoComplete="cc-number"
-            value={displayownerId}
-            onChange={handleInputChange}
-            variant="standard"
-            disabled={useStorageCreditDetails}
-          />
-        </Grid>
-        <Grid item xs={12} md={6}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          p: 2,
+          mb: 3,
+          borderRadius: 3,
+          bgcolor: (t) => alpha(t.palette.primary.main, 0.06),
+        }}
+      >
+        <Typography color="text.secondary">Total to pay</Typography>
+        <Typography variant="h5" component="p" color="primary.main">
+          {totalSum !== undefined && totalSum !== null ? `₪${totalSum}` : '—'}
+        </Typography>
+      </Box>
+
+      {hasSavedCard && (
+        <FormControlLabel
+          sx={{ mb: 2 }}
+          control={
+            <Checkbox
+              checked={useStorageCreditDetails}
+              onChange={(e) => setUseStorageCreditDetails(e.target.checked)}
+            />
+          }
+          label={`Use my saved card ending in ${storageCreditDetails}`}
+        />
+      )}
+
+      <Grid container spacing={2}>
+        <Grid item xs={12} sm={6}>
           <TextField
             required
             id="nameCard"
@@ -169,53 +188,75 @@ export default function PaymentForm() {
             autoComplete="cc-name"
             value={nameCard}
             onChange={handleInputChange}
-            variant="standard"
             disabled={useStorageCreditDetails}
           />
         </Grid>
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} sm={6}>
           <TextField
             required
             id="ownerId"
-            name="cardNumber"
-            label="Card number"
+            name="ownerId"
+            label="ID number"
             fullWidth
-            autoComplete="cc-number"
-            value={displayCardNumber}
+            inputMode="numeric"
+            value={displayownerId}
             onChange={handleInputChange}
-            variant="standard"
             disabled={useStorageCreditDetails}
           />
         </Grid>
-        <Grid item xs={0} md={6}>
+        <Grid item xs={12}>
+          <TextField
+            required
+            id="cardNumber"
+            name="cardNumber"
+            label="Card number"
+            placeholder="1234 5678 9012 3456"
+            fullWidth
+            autoComplete="cc-number"
+            inputMode="numeric"
+            value={displayCardNumber}
+            onChange={handleInputChange}
+            disabled={useStorageCreditDetails}
+            InputProps={{ startAdornment: <InputAdornment position="start"><CreditCardIcon color="action" /></InputAdornment> }}
+          />
+        </Grid>
+        <Grid item xs={6}>
           <TextField
             required
             id="expDate"
             name="expDate"
             label="Expiry date"
+            placeholder="MM/YY"
             fullWidth
+            autoComplete="cc-exp"
             value={displayExpDate}
             onChange={handleInputChange}
-            variant="standard"
             disabled={useStorageCreditDetails}
           />
         </Grid>
-        <Grid item xs={12} md={6}>
+        <Grid item xs={6}>
           <TextField
             required
             id="cvv"
             name="cvv"
             label="CVV"
-            helperText="Last three digits on signature strip"
+            helperText="3 digits on the back"
             fullWidth
             autoComplete="cc-csc"
+            inputMode="numeric"
             value={cvv}
             onChange={handleInputChange}
-            variant="standard"
             disabled={useStorageCreditDetails}
           />
         </Grid>
-        
+        {!useStorageCreditDetails && (
+          <Grid item xs={12}>
+            <FormControlLabel
+              control={<Checkbox name="rememberDetails" checked={rememberDetails} onChange={handleInputChange} />}
+              label="Save this card for next time"
+            />
+          </Grid>
+        )}
       </Grid>
     </React.Fragment>
   );

@@ -1,16 +1,16 @@
 import * as React from 'react';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
-import ListItemAvatar from '@mui/material/ListItemAvatar';
-import Avatar from '@mui/material/Avatar';
-import Divider from '@mui/material/Divider';
+import Box from '@mui/material/Box';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 import dayjs from 'dayjs';
 import TodayIcon from '@mui/icons-material/Today';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SupervisedUserCircleIcon from '@mui/icons-material/SupervisedUserCircle';
 import SchoolIcon from '@mui/icons-material/School';
-import { styled } from '@mui/material/styles';
+import RepeatIcon from '@mui/icons-material/Repeat';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import { prettyCourseType } from './common/courseVisuals';
 
 interface ResData {
   TeacherName: string;
@@ -27,78 +27,61 @@ interface InsetDividersProps {
   data: ResData;
 }
 
-const StyledList = styled(List)(({ theme }) => ({
-  width: '100%',
-  maxWidth: 360,
-  backgroundColor: theme.palette.background.paper,
-}));
+const Detail = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) => (
+  <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+    <Box
+      sx={{
+        width: 40,
+        height: 40,
+        borderRadius: 2.5,
+        flexShrink: 0,
+        display: 'grid',
+        placeItems: 'center',
+        color: 'primary.main',
+        bgcolor: (t) => alpha(t.palette.primary.main, 0.1),
+        '& svg': { fontSize: 20 },
+      }}
+    >
+      {icon}
+    </Box>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>{label}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
+    </Box>
+  </Box>
+);
 
-const StyledListItem = styled(ListItem)(({ theme }) => ({
-  '&.MuiListItem-root': {
-    '&:hover': {
-      backgroundColor: theme.palette.action.hover,
-    },
-  },
-}));
-
-const StyledAvatar = styled(Avatar)(({ theme }) => ({
-  backgroundColor: theme.palette.primary.main,
-}));
-
-const StyledListItemText = styled(ListItemText)(({ theme }) => ({
-  '& .MuiTypography-root': {
-    color: theme.palette.text.primary,
-  },
-  '& .MuiTypography-secondary': {
-    color: theme.palette.text.secondary,
-  },
-}));
-
+// A grid of a course's key facts: teacher, type, dates, time, meetings and price.
 const InsetDividers: React.FC<InsetDividersProps> = ({ data }) => {
   const startDate = dayjs(data.StartDate);
   const endDate = dayjs(data.EndDate);
 
-  const formattedDate = startDate.format('DD-MM-YYYY') + (endDate ? " - " + endDate.format('DD-MM-YYYY') : '');
-  const formattedTime = startDate.format('HH:mm') + (data.duration ? " Duration: " + data.duration : '');
+  const formattedDate = startDate.format('DD/MM/YYYY') + (data.EndDate ? ' – ' + endDate.format('DD/MM/YYYY') : '');
+  const formattedTime = startDate.format('HH:mm') + (data.duration ? ` · ${data.duration} h` : '');
 
   return (
-    <StyledList>
-      <StyledListItem>
-        <ListItemAvatar>
-          <StyledAvatar>
-            <SchoolIcon />
-          </StyledAvatar>
-        </ListItemAvatar>
-        <StyledListItemText primary={`Teacher Name: ${data.TeacherName}`} secondary={`Number of Meetings: ${data.NumberOfMeeting}` + (data.price ? `price: ${data.price}`:'')} />
-      </StyledListItem>
-      <Divider variant="inset" component="li" />
-      <StyledListItem>
-        <ListItemAvatar>
-          <StyledAvatar>
-            <SupervisedUserCircleIcon />
-          </StyledAvatar>
-        </ListItemAvatar>
-        <StyledListItemText primary={`Course Type: ${data.CoursesType}`} secondary={`Gender: ${data.Gender}`} />
-      </StyledListItem>
-      <Divider variant="inset" component="li" />
-      <StyledListItem>
-        <ListItemAvatar>
-          <StyledAvatar>
-            <TodayIcon />
-          </StyledAvatar>
-        </ListItemAvatar>
-        <StyledListItemText primary="Date" secondary={formattedDate} />
-      </StyledListItem>
-      <Divider variant="inset" component="li" />
-      <StyledListItem>
-        <ListItemAvatar>
-          <StyledAvatar>
-            <ScheduleIcon />
-          </StyledAvatar>
-        </ListItemAvatar>
-        <StyledListItemText primary="Time" secondary={formattedTime} />
-      </StyledListItem>
-    </StyledList>
+    <Grid container spacing={2.5}>
+      <Grid item xs={12} sm={6}>
+        <Detail icon={<SchoolIcon />} label="Teacher" value={data.TeacherName || '—'} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Detail icon={<SupervisedUserCircleIcon />} label="Course type" value={`${prettyCourseType(data.CoursesType)} · ${data.Gender}`} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Detail icon={<TodayIcon />} label="Dates" value={formattedDate} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Detail icon={<ScheduleIcon />} label="Start time" value={formattedTime} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Detail icon={<RepeatIcon />} label="Meetings" value={data.NumberOfMeeting ?? '—'} />
+      </Grid>
+      {data.price ? (
+        <Grid item xs={12} sm={6}>
+          <Detail icon={<PaymentsIcon />} label="Price" value={`₪${data.price}`} />
+        </Grid>
+      ) : null}
+    </Grid>
   );
 };
 

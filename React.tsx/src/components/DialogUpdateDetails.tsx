@@ -5,17 +5,20 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import { updateUserDetails } from '../api/api';
 import CloseIcon from '@mui/icons-material/Close';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Grid from '@mui/material/Grid';
-import { Typography } from '@mui/material';
-import updateGif from '../assets/SwimmingPool/404-error-dribbble-800x600.gif'
-import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
+import { Alert, Typography } from '@mui/material';
+import { StateView } from './common/StateViews';
 
+// Edit a user's details. Admins (on the Users page) can also change the role.
 export default function DialogUpdateDetails(props: any) {
 
     const { details, setDetails, update, setUpdate, showModal, setShowModal } = props;
-
+    const isAdminView = location.pathname.toLowerCase().includes('manageusers');
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -31,170 +34,172 @@ export default function DialogUpdateDetails(props: any) {
 
 
     return (
-        <Dialog open={showModal} onClose={handleClose} maxWidth="xs" fullWidth>
+        <Dialog open={showModal} onClose={handleClose} maxWidth="sm" fullWidth>
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pr: 1.5 }}>
+                {update == 200 ? 'Details saved' : 'Edit user details'}
+                <IconButton aria-label="Close" onClick={() => setShowModal(false)}>
+                    <CloseIcon />
+                </IconButton>
+            </DialogTitle>
             {update == 200 ? <DialogContent dividers>
-
-                <><DialogTitle sx={{ display: 'flex', justifyContent: 'right', paddingRight: '8px', color: 'blue' }}>
-                    <IconButton className="close-button" onClick={() => setShowModal(false)}>
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                    <Typography variant="h3" gutterBottom color={'blue'} align={'center'}>
-                        <img src={updateGif} width={400} />
-                        updated!
-                    </Typography></>
-
-
+                <StateView
+                    compact
+                    icon={<CheckCircleIcon />}
+                    tone="success"
+                    title="The details were updated"
+                    actionLabel="Done"
+                    onAction={() => setShowModal(false)}
+                />
             </DialogContent>
                 :
-                <>
-                    <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', paddingRight: '8px', color: 'blue' }}>
-                        Change User Details
-                        <IconButton className="close-button" onClick={() => setShowModal(false)}>
-                            <CloseIcon />
-                        </IconButton>
-                    </DialogTitle>
-                    <DialogContent dividers>
-                        <Box component="form" sx={{ mt: 3 }} onSubmit={handleSubmit}>
-                            <Grid container spacing={2}>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        required
-                                        autoComplete="given-name"
-                                        name="firstName"
-                                        fullWidth
-                                        id="firstName"
-                                        label="First Name"
-                                        value={details.firstName}
-                                        autoFocus
-                                        onChange={(e) => setDetails({ ...details, firstName: e.target.value })}
-                                        inputProps={{
-                                            pattern: "[A-Za-z׳-׳×]+",
-                                            title: "Please enter only letters", // Error message to display when pattern doesn't match
-                                        }} />
-                                </Grid>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        required
-                                        fullWidth
-                                        id="lastName"
-                                        label="Last Name"
-                                        name="lastName"
-                                        value={details.lastName}
-                                        autoComplete="family-name"
-                                        onChange={(e) => setDetails({ ...details, lastName: e.target.value })}
-                                        inputProps={{
-                                            pattern: "[A-Za-z׳-׳×]+",
-                                            title: "Only letters", // Error message to display when pattern doesn't match
-                                        }} />
-                                </Grid>
-                                <Grid item xs={12}>
-                                    <TextField
-                                        required
-                                        fullWidth
-                                        id="email"
-                                        label="Email Address"
-                                        name="email"
-                                        value={details.email}
-                                        autoComplete="email"
-                                        onChange={(e) => setDetails({ ...details, email: e.target.value })}
-                                        inputProps={{
-                                            pattern: "^[a-zA-Z0-9]+@[a-zA-Z]+\.[a-zA-Z]+$", // Only accept letters (no numbers or special characters)
-                                            title: "Adjust to this pattern  john@example.com", // Error message to display when pattern doesn't match
-                                        }} />
-                                </Grid>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        required
-                                        fullWidth
-                                        id="phone"
-                                        label="Phone"
-                                        name="phone"
-                                        value={details.phone}
-                                        autoComplete="phone"
-                                        onChange={(e) => setDetails({ ...details, phone: e.target.value })}
-                                        inputProps={{
-                                            pattern: "[0-9]{9,10}",
-                                            title: "9 or 10 digits", // Error message to display when pattern doesn't match
-                                        }} />
-                                </Grid>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        required
-                                        fullWidth
-                                        id="address"
-                                        label="Address"
-                                        name="address"
-                                        value={details.address}
-                                        autoComplete="address"
-                                        onChange={(e) => setDetails({ ...details, address: e.target.value })}
-                                        inputProps={{
-                                            pattern: "[a-zA-Z ]+[0-9]+",
-                                            title: "Adjust to this pattern: Your address XXX(number of building)", // Error message to display when pattern doesn't match
-                                        }} />
-                                </Grid>
-                                {location.pathname.includes('manageUsers') && <Grid item xs={12} sx={{ display: 'flex' }}>
-                                    <Checkbox
-                                        checked={details.role === 'admin'}
-                                        onChange={(e) => setDetails({ ...details, role: e.target.checked ? 'admin' : 'user' })}
+                <DialogContent dividers>
+                    <Box component="form" onSubmit={handleSubmit}>
+                        {(update == 400 || update == 421) && !isAdminView && (
+                            <Alert severity="error" sx={{ mb: 2 }}>The current password is incorrect.</Alert>
+                        )}
+                        <Grid container spacing={2}>
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    required
+                                    autoComplete="given-name"
+                                    name="firstName"
+                                    fullWidth
+                                    id="firstName"
+                                    label="First name"
+                                    value={details.firstName}
+                                    autoFocus
+                                    onChange={(e) => setDetails({ ...details, firstName: e.target.value })}
+                                    inputProps={{
+                                        pattern: "[A-Za-zא-ת]+",
+                                        title: "Please enter only letters",
+                                    }} />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    required
+                                    fullWidth
+                                    id="lastName"
+                                    label="Last name"
+                                    name="lastName"
+                                    value={details.lastName}
+                                    autoComplete="family-name"
+                                    onChange={(e) => setDetails({ ...details, lastName: e.target.value })}
+                                    inputProps={{
+                                        pattern: "[A-Za-zא-ת]+",
+                                        title: "Only letters",
+                                    }} />
+                            </Grid>
+                            <Grid item xs={12}>
+                                <TextField
+                                    required
+                                    fullWidth
+                                    id="email"
+                                    label="Email address"
+                                    name="email"
+                                    value={details.email}
+                                    autoComplete="email"
+                                    onChange={(e) => setDetails({ ...details, email: e.target.value })}
+                                    inputProps={{
+                                        pattern: "^[a-zA-Z0-9]+@[a-zA-Z]+\\.[a-zA-Z]+$",
+                                        title: "Adjust to this pattern  john@example.com",
+                                    }} />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    required
+                                    fullWidth
+                                    id="phone"
+                                    label="Phone"
+                                    name="phone"
+                                    value={details.phone}
+                                    autoComplete="tel"
+                                    onChange={(e) => setDetails({ ...details, phone: e.target.value })}
+                                    inputProps={{
+                                        pattern: "[0-9]{9,10}",
+                                        title: "9 or 10 digits",
+                                    }} />
+                            </Grid>
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    required
+                                    fullWidth
+                                    id="address"
+                                    label="Address"
+                                    name="address"
+                                    value={details.address}
+                                    autoComplete="street-address"
+                                    onChange={(e) => setDetails({ ...details, address: e.target.value })}
+                                    inputProps={{
+                                        pattern: "[a-zA-Z ]+[0-9]+",
+                                        title: "Adjust to this pattern: Your address XXX(number of building)",
+                                    }} />
+                            </Grid>
+                            {isAdminView && <Grid item xs={12}>
+                                <Box sx={{ p: 2, borderRadius: 3, border: 1, borderColor: 'divider' }}>
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                checked={details.role === 'admin'}
+                                                onChange={(e) => setDetails({ ...details, role: e.target.checked ? 'admin' : 'user' })}
+                                            />
+                                        }
+                                        label={<Typography sx={{ fontWeight: 600 }}>Administrator</Typography>}
                                     />
-                                    <Typography variant="body1">Admin</Typography>
-                                </Grid>}
-                                {!location.pathname.includes('manageUsers') && (
-                                    <><Grid item xs={12}>
+                                    <Typography variant="body2" color="text.secondary" sx={{ ml: 6 }}>
+                                        Admins can manage users, courses and messages.
+                                    </Typography>
+                                </Box>
+                            </Grid>}
+                            {!isAdminView && (
+                                <>
+                                    <Grid item xs={12} sm={6}>
                                         <TextField
                                             required
                                             fullWidth
                                             name="prevPassword"
-                                            label="Prev Password"
+                                            label="Current password"
                                             type="password"
                                             id="prevPassword"
                                             value={details.prevPassword}
-                                            autoComplete="new-password"
+                                            autoComplete="current-password"
+                                            error={update == 400 || update == 421}
                                             onChange={(e) => setDetails({ ...details, prevPassword: e.target.value })}
                                             inputProps={{
                                                 pattern: "^.{6,8}$",
-                                                title: "Lengthed 6-8 chars", // Error message to display when pattern doesn't match
+                                                title: "Lengthed 6-8 chars",
                                             }} />
-
                                     </Grid>
-                                        <Grid item>
-                                            {(update == 400 || update == 421) && (
-                                                <Typography variant="caption" color="error">
-                                                    Error Password!!
-                                                </Typography>
-                                            )}
-                                        </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            required
+                                            fullWidth
+                                            name="password"
+                                            label="New password"
+                                            type="password"
+                                            id="password"
+                                            value={details.password}
+                                            autoComplete="new-password"
+                                            helperText="6 to 8 characters"
+                                            onChange={(e) => setDetails({ ...details, password: e.target.value })}
+                                            inputProps={{
+                                                pattern: "^.{6,8}$",
+                                                title: "Lengthed 6-8 chars",
+                                            }} />
+                                    </Grid>
+                                </>)}
+                        </Grid>
 
-                                        <Grid item xs={12}>
-                                            <TextField
-                                                required
-                                                fullWidth
-                                                name="password"
-                                                label="New Password"
-                                                type="password"
-                                                id="password"
-                                                value={details.password}
-                                                autoComplete="new-password"
-                                                onChange={(e) => setDetails({ ...details, password: e.target.value })}
-                                                inputProps={{
-                                                    pattern: "^.{6,8}$",
-                                                    title: "Lengthed 6-8 chars", // Error message to display when pattern doesn't match
-                                                }} />
-                                        </Grid>
-                                    </>)}
-                            </Grid>
-
-                            <Button
-                                type="submit"
-                                fullWidth
-                                variant="contained"
-                                sx={{ mt: 3, mb: 2 }}
-                            >
-                                Apply Settings
-                            </Button>
-                        </Box>
-                    </DialogContent></>
+                        <Button
+                            type="submit"
+                            fullWidth
+                            variant="contained"
+                            size="large"
+                            sx={{ mt: 3 }}
+                        >
+                            Save changes
+                        </Button>
+                    </Box>
+                </DialogContent>
             }
         </Dialog>
     )

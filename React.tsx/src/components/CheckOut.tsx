@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import CssBaseline from '@mui/material/CssBaseline';
-import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
-import Container from '@mui/material/Container';
 import Paper from '@mui/material/Paper';
 import Stepper from '@mui/material/Stepper';
 import Step from '@mui/material/Step';
 import StepLabel from '@mui/material/StepLabel';
 import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import Divider from '@mui/material/Divider';
+import Alert from '@mui/material/Alert';
+import CircularProgress from '@mui/material/CircularProgress';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import CelebrationIcon from '@mui/icons-material/Celebration';
+import VerifiedIcon from '@mui/icons-material/Verified';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AddressForm from './SubscriptionSettings';
 import PaymentForm from './PaymentForm';
 import Review from './Review';
@@ -18,9 +21,10 @@ import SharedContext from './SharedContext';
 import { GetCookie, addPaymentDetails, addSubscribe, checkIsSubscribe, getPrice } from '../api/api';
 import { useNavigate } from 'react-router-dom';
 import BootstrapDialogTitle from './BootstrapDialogTitle';
-import { Alert } from '@mui/material';
-import baloons from '../assets/SwimmingPool/baloons.gif'
-const steps = ['SubscriptionSettings', 'Payment details', 'Review your subscription'];
+import PageHeader from './common/PageHeader';
+import { LoadingState, StateView } from './common/StateViews';
+
+const steps = ['Choose a plan', 'Payment', 'Review'];
 
 function getStepContent(step: number, res: any) {
   switch (step) {
@@ -34,8 +38,6 @@ function getStepContent(step: number, res: any) {
       throw new Error('Unknown step');
   }
 }
-
-const defaultTheme = createTheme();
 
 export default function Checkout() {
   const [res, setRes] = useState<any>(null); // Define the "res" state
@@ -54,6 +56,8 @@ export default function Checkout() {
 
   const [isSubscribe, setIsSubscribe] = useState(false);
   const [error, setError] = useState<boolean | string>(false);
+  const [checking, setChecking] = useState(true);
+  const [working, setWorking] = useState(false);
 
   useEffect(() => {
     const fetchIsSubscribe = async () => {
@@ -78,12 +82,14 @@ export default function Checkout() {
         default:
           break;
       }
+      setChecking(false);
     }
     fetchIsSubscribe();
   }, []);
 
 
   const handleNext = async () => {
+    setWorking(true);
     if (activeStep === 0) {
       const price = await getPrice(duration);
       setError(price === undefined ? true : false)
@@ -96,7 +102,6 @@ export default function Checkout() {
 
       if (rememberDetails) {
         const resStatus = await addPaymentDetails(nameCard, cardNumber, expDate, cvv);
-        console.log(resStatus, "wefg");
 
         switch (resStatus) {
           case 201:
@@ -113,87 +118,136 @@ export default function Checkout() {
       setActiveStep(activeStep + 1);
 
     } else {
-      console.log('else');
-
       setActiveStep(activeStep + 1);
-      console.log(activeStep);
-
     }
+    setWorking(false);
   };
 
   const handleBack = () => {
     setActiveStep(activeStep - 1);
   };
+
+  const nextDisabled = working || (error === true) || (activeStep === 0 && (isSubscribe || duration === '')) ||
+    (activeStep === 1 && ((!useStorageCreditDetails) && (nameCard === '' || cardNumber.length < 16 || expDate === new Date() || cvv.length < 3)));
+
+  const header = (
+    <PageHeader
+      icon={<FavoriteIcon />}
+      title="Subscription"
+      subtitle="Unlimited free swimming for the period you choose."
+    />
+  );
+
+  if (checking) {
+    return <>{header}<LoadingState label="Checking your subscription…" /></>;
+  }
+
+  if (activeStep === steps.length) {
+    return (
+      <>
+        {header}
+        <Paper variant="outlined" sx={{ maxWidth: 640, mx: 'auto' }}>
+          <StateView
+            icon={<CelebrationIcon />}
+            tone="success"
+            title="Your subscription is active!"
+            message="We wish you a lot of fun in the water. You can now come to every free-swimming session."
+            actionLabel="See the schedule"
+            actionTo="/schedule"
+          />
+        </Paper>
+      </>
+    );
+  }
+
+  if (isSubscribe) {
+    return (
+      <>
+        {header}
+        <Paper variant="outlined" sx={{ maxWidth: 640, mx: 'auto' }}>
+          <StateView
+            icon={<VerifiedIcon />}
+            tone="success"
+            title="You already have an active subscription"
+            message="There's nothing more to buy right now. You can sign up for courses too."
+            actionLabel="Browse courses"
+            actionTo="/courses"
+          />
+        </Paper>
+      </>
+    );
+  }
+
   return (
-    <ThemeProvider theme={defaultTheme}>
-      {isSubscribe && <Alert severity="error">You Already have an active subscription!!</Alert>}
-      {error && <Alert severity="warning">Ooops... Fail to connect server, try later...</Alert>}
+    <>
+      {header}
+      <Paper variant="outlined" sx={{ maxWidth: 760, mx: 'auto', p: { xs: 2.5, md: 4 } }}>
+        {error && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            We can't reach the server right now. Please try again later.
+          </Alert>
+        )}
+        <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 4 }}>
+          {steps.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <SharedContext.Provider
+          value={{
+            totalSum,
+            setTotalSum,
+            nameCard,
+            setNameCard,
+            cardNumber,
+            setCardNumber,
+            expDate,
+            setExpDate,
+            cvv,
+            setCvv,
+            rememberDetails,
+            setRememberDetails,
+            duration,
+            setDuration,
+            useStorageCreditDetails,
+            setUseStorageCreditDetails,
+            storageCreditDetails,
+            setStorageCreditDetails,
+            capacity,
+            setCapacity,
+          }}
+        >
 
-      <CssBaseline />
-      <AppBar position="absolute" color="default" elevation={0} sx={{ position: 'relative', borderBottom: (t) => `1px solid ${t.palette.divider}` }} />
-      {activeStep === steps.length ? (
-        <Box sx={{ pt: 0.5 }}>
-          <Typography variant="h3" gutterBottom color={'red'}>
-            We wish you a lot of fun!!
-          </Typography>
-          <img src={baloons} />
-        </Box>
-      ) :
-        <Container component="main" maxWidth="sm" sx={{ mb: 4 }}>
-          <Paper variant="outlined" sx={{ my: { xs: 3, md: 6 }, p: { xs: 2, md: 3 } }}>
-            <Typography component="h1" variant="h4" align="center">
-              Subscription Create
-            </Typography>
-            <Stepper activeStep={activeStep} sx={{ pt: 3, pb: 5 }}>
-              {steps.map((label) => (
-                <Step key={label}>
-                  <StepLabel>{label}</StepLabel>
-                </Step>
-              ))}
-            </Stepper>
-            <SharedContext.Provider
-              value={{
-                totalSum,
-                setTotalSum,
-                nameCard,
-                setNameCard,
-                cardNumber,
-                setCardNumber,
-                expDate,
-                setExpDate,
-                cvv,
-                setCvv,
-                rememberDetails,
-                setRememberDetails,
-                duration,
-                setDuration,
-                useStorageCreditDetails,
-                setUseStorageCreditDetails,
-                storageCreditDetails,
-                setStorageCreditDetails,
-                capacity,
-                setCapacity,
-              }}
-            >
+          <Fragment>
+            {getStepContent(activeStep, res)}
+            {activeStep === 0 && !GetCookie() && <BootstrapDialogTitle />}
+            <Divider sx={{ mt: 4, mb: 3 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+              {activeStep !== 0 ? (
+                <Button
+                  onClick={handleBack}
+                  color="inherit"
+                  startIcon={<ArrowBackIcon />}
+                  disabled={error === true || activeStep === 2 || working}
+                >
+                  Back
+                </Button>
+              ) : <span />}
+              <Button
+                variant="contained"
+                size="large"
+                onClick={handleNext}
+                disabled={nextDisabled}
+                endIcon={working ? <CircularProgress size={18} color="inherit" /> : activeStep === steps.length - 1 ? undefined : <ArrowForwardIcon />}
+              >
+                {activeStep === steps.length - 1 ? 'Finish' : activeStep === 1 ? 'Pay and subscribe' : 'Continue'}
+              </Button>
+            </Box>
+          </Fragment>
 
-              <Fragment>
-                {getStepContent(activeStep, res)}
-                {activeStep === 0 && !GetCookie() && <BootstrapDialogTitle />}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  {activeStep !== 0 && (
-                    <Button onClick={handleBack} sx={{ mt: 3, ml: 1 }} disabled={error === true || activeStep === 2}>
-                      Back
-                    </Button>
-                  )}
-                  <Button variant="contained" onClick={handleNext} sx={{ mt: 3, ml: 1 }} disabled={(error === true) || (activeStep === 0 && isSubscribe) || (activeStep === 1 && ((!useStorageCreditDetails) && (nameCard === '' || cardNumber.length < 16 || expDate === new Date() || cvv.length < 3)))}>
-                    {activeStep === steps.length - 1 ? 'Finish' : 'Next'}
-                  </Button>
-                </Box>
-              </Fragment>
-
-            </SharedContext.Provider>
-          </Paper>
-        </Container>}
-    </ThemeProvider>
+        </SharedContext.Provider>
+      </Paper>
+    </>
   );
 }

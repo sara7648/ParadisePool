@@ -1,32 +1,28 @@
-
-import { useEffect, useState, Fragment } from 'react';
+import { useEffect, useState } from 'react';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import Avatar from '@mui/material/Avatar';
-import Chip from '@mui/material/Chip';
-import Stack from '@mui/material/Stack';
+import ForumIcon from '@mui/icons-material/Forum';
+import logo2 from '../assets/SwimmingPool/logo2.png';
 import { getCommentAndReply, updateReplyStatusOfComment } from '../api/api';
-import React from 'react';
+import { LoadingState, ServerErrorState, SignInRequiredState, StateView } from './common/StateViews';
 
-// Define the type for a comment item
 interface Comment {
+  _id?: string;
   content: string;
   date: string;
+  status?: string;
   statusReply: string;
-  // Add other properties here as needed
+  reply?: string;
 }
 
-// Function to format the date
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
   const day = date.getDate().toString().padStart(2, '0');
@@ -38,162 +34,111 @@ const formatDate = (dateString: string) => {
   return `${day}/${month}/${year} ${hours}:${minutes}`;
 };
 
-function Row(props: any) {
-  const { row } = props;
-
+function MessageCard({ row }: { row: Comment }) {
   const [open, setOpen] = useState(false);
+  const [isNew, setIsNew] = useState(row.statusReply === 'new');
 
-  const handleIconClick = async () => {
-    
-      setOpen(!open);
+  const handleToggle = async () => {
+    setOpen(!open);
+    if (!open && isNew) {
       const resStatus = await updateReplyStatusOfComment(row._id);
-      console.log(resStatus);
-
-      switch (resStatus) {
-        case 200:
-          row.statusReply = "old";
-          break;
-
-        default:
-          break;
+      if (resStatus === 200) {
+        row.statusReply = 'old';
+        setIsNew(false);
       }
+    }
   };
 
+  const status = row.reply
+    ? (isNew ? { label: 'New reply', color: 'error' as const } : { label: 'Replied', color: 'success' as const })
+    : row.status === 'old'
+      ? { label: 'Seen', color: 'info' as const }
+      : { label: 'Sent', color: 'default' as const };
+
   return (
-    <Fragment>
-      <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
-        <TableCell>
-          {row.status==='old'&&<IconButton
-            aria-label="expand row"
+    <Box
+      sx={{
+        p: 2.5,
+        borderRadius: 3,
+        border: 1,
+        borderColor: isNew ? 'primary.light' : 'divider',
+        bgcolor: (t) => (isNew ? alpha(t.palette.primary.main, 0.03) : 'background.paper'),
+      }}
+    >
+      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+        <Typography variant="caption" color="text.secondary">{formatDate(row.date)}</Typography>
+        <Chip size="small" label={status.label} color={status.color} variant={status.color === 'default' ? 'outlined' : 'filled'} />
+      </Stack>
+      <Typography sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{row.content}</Typography>
+
+      {row.reply && (
+        <>
+          <Button
             size="small"
-            title='reply'
-            onClick={handleIconClick}
+            onClick={handleToggle}
+            endIcon={open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+            sx={{ mt: 1.5, ml: -1 }}
           >
-            {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-          </IconButton>}
-        </TableCell>
-        <TableCell component="th" scope="row">
-          {row.content}
-        </TableCell>
-        <TableCell align="right">{formatDate(row.date)}</TableCell>
-        <TableCell align="right">
-          {row.statusReply === "new" && (
-            <Stack direction="row" spacing={1} sx={{ marginLeft: '10px' }}>
-              <Chip label="new" color="error" />
-            </Stack>
-          )}
-        </TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
+            {open ? 'Hide reply' : 'Show reply'}
+          </Button>
           <Collapse in={open} timeout="auto" unmountOnExit>
-            <Box sx={{ margin: 1, display: 'flex', flexDirection: 'row', gap: '20px', color: '#0c88de' }}>
-              <Chip
-                avatar={<Avatar alt="Natacha" src="/src/assets/SwimmingPool/logo2.png" />}
-                label="ParadisePool"
-                variant="outlined"
-                sx={{ color: '#0c88de' }}
-              />
-              {row.reply}
-            </Box>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{ mt: 1.5, p: 2, borderRadius: 2.5, bgcolor: (t) => alpha(t.palette.primary.main, 0.06) }}
+            >
+              <Avatar src={logo2} alt="Paradise Pool" sx={{ width: 32, height: 32 }} />
+              <Box>
+                <Typography variant="subtitle2" color="primary.main">Paradise Pool</Typography>
+                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{row.reply}</Typography>
+              </Box>
+            </Stack>
           </Collapse>
-        </TableCell>
-      </TableRow>
-    </Fragment>
+        </>
+      )}
+    </Box>
   );
 }
 
-export default function CollapsibleTable() {
-  const [list, setList] = useState<Comment[]>([]); // Specify the type of 'list'
-  const [skip, setSkip] = useState<number>(0); // Number of comments to skip
-  const [error, setError] = useState<string | null>(null);
-
-  const limit = 20; // Number of comments to fetch at a time
-  const tableRef = React.createRef<HTMLDivElement>(); // Ref for the table container
-
-  useEffect(() => {
-    // Initialize the list as an empty array when the component mounts
-    fetchComments();
-  }, [skip]);
+// The signed-in user's messages to the pool, with the pool's replies.
+export default function CollapsibleTable({ onNewMessage }: { onNewMessage?: () => void }) {
+  const [list, setList] = useState<Comment[] | null>(null);
+  const [status, setStatus] = useState<number | undefined>(0);
 
   const fetchComments = async () => {
-    try {
-      const res = await getCommentAndReply(skip);
-      if (res[0] === 200) {
-        setList((prevList) => [...prevList, ...res[1]]);
-      }
-    } catch (error) {
-      setError("Failed to fetch comments.");
-    }
-  };
-
-
-  useEffect(() => {
-    // Attach the scroll event listener when the component mounts
-    if (tableRef.current) {
-      tableRef.current.addEventListener('scroll', handleScroll);
-    }
-
-    // Remove the scroll event listener when the component unmounts
-    return () => {
-      if (tableRef.current) {
-        tableRef.current.removeEventListener('scroll', handleScroll);
-      }
-    };
-  }, []);
-
-  const handleScroll = () => {
-    if (
-      tableRef.current &&
-      tableRef.current.scrollTop + tableRef.current.clientHeight >= tableRef.current.scrollHeight - 200
-    ) {
-      // User has scrolled to the bottom, load more comments
-      loadMoreComments();
-    }
-  };
-
-
-  // Function to load more comments
-  const loadMoreComments = () => {
-    // Increase 'skip' by 'limit' to get the next set of comments
-    setSkip(skip + limit);
+    setList(null);
+    const res = await getCommentAndReply();
+    setStatus(res[0]);
+    setList(res[0] === 200 && Array.isArray(res[1]) ? res[1] : []);
   };
 
   useEffect(() => {
-    // Attach the scroll event listener when the component mounts
-    if (tableRef.current) {
-      tableRef.current.addEventListener('scroll', handleScroll);
-    }
-
-    // Remove the scroll event listener when the component unmounts
-    return () => {
-      if (tableRef.current) {
-        tableRef.current.removeEventListener('scroll', handleScroll);
-      }
-    };
+    fetchComments();
   }, []);
+
+  if (list === null) return <LoadingState compact label="Loading your messages…" />;
+  if (status === 401) return <SignInRequiredState compact message="Sign in to see your messages and our replies." />;
+  if (status !== 200) return <ServerErrorState compact onRetry={fetchComments} />;
+  if (list.length === 0) {
+    return (
+      <StateView
+        compact
+        icon={<ForumIcon />}
+        title="No messages yet"
+        message="When you send us a message, it shows up here together with our reply."
+        actionLabel={onNewMessage ? 'Write a message' : undefined}
+        onAction={onNewMessage}
+      />
+    );
+  }
+
+  const sorted = [...list].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
-    <div>
-      <div ref={tableRef} style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-        <TableContainer component={Paper}>
-          <Table aria-label="collapsible table">
-            <TableHead>
-              <TableRow>
-                <TableCell />
-                <TableCell>Content</TableCell>
-                <TableCell align="right">Date</TableCell>
-                <TableCell align="right"></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {list.map((row, index) => (
-                <Row key={index} row={row} />
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </div>
-    </div>
+    <Stack spacing={1.5}>
+      {sorted.map((row, index) => (
+        <MessageCard key={row._id ?? index} row={row} />
+      ))}
+    </Stack>
   );
 }
