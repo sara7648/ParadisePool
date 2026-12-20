@@ -1,3 +1,4 @@
+import { config } from '../config';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -58,30 +59,24 @@ import { EmailModule } from 'src/email/email.module';
 
 @Module({
   imports: [
-    MongooseModule.forRoot('mongodb://localhost/nest'),
-    // MailerModule.forRoot({
-    //   transport:
-    //     'smtps://paradisepool232@gmail.com:chyjbntzrtqnzjav@smtp.gmail.com'
-    //   ,
-    //   defaults: {
-    //     from: '<paradisepool232@gmail.com>',
-    //   },
-    //   preview: true,
-    // }),
-    MailerModule.forRoot({
-      transport: {
-        host: 'smtp.gmail.com',
-        port: 587,
-        secure: false, // Set to false for self-signed certificates
-        auth: {
-          user: 'paradisepool232@gmail.com',
-          pass: 'chyjbntzrtqnzjav', // Replace with your Gmail password
+    MongooseModule.forRoot(config.mongoUri),
+    // Credentials come from EMAIL_USER / EMAIL_PASS in Nest/.env.
+    MailerModule.forRootAsync({
+      useFactory: () => ({
+        transport: {
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+          auth: {
+            user: config.emailUser,
+            pass: config.emailPass,
+          },
         },
-      },
-      defaults: {
-        from: '"ParadisePool" <paradisepool232@gmail.com>',
-      },
-      preview: true,
+        defaults: {
+          from: `"ParadisePool" <${config.emailUser}>`,
+        },
+        preview: true,
+      }),
     }),
     MongooseModule.forFeature([
       { name: Subscription.name, schema: SubscriptionSchema },

@@ -12,6 +12,12 @@ The repo has two independent npm projects, each with its own `node_modules`:
 
 The top-level `SwimmingPool/` folder holds only a leftover README.
 
+## Configuration
+
+Secrets live in git-ignored env files and must never be hardcoded:
+- **Backend:** `Nest/.env` holds `MONGO_URI`, `JWT_SECRET`, `EMAIL_USER` and `EMAIL_PASS` (a Gmail app password). Copy it from `Nest/.env.example`. Code reads these values only through `src/config.ts`. Its getters throw when a required value is missing, at the point the value is used, so unit tests can run without a `.env`.
+- **Frontend:** `React.tsx/.env.local` holds `VITE_OPENWEATHER_API_KEY`. Copy it from `React.tsx/.env.example`. Vite puts this key into the browser bundle, so it is hidden from git, not from site visitors.
+
 ## Commands
 
 Backend (run from `Nest/`):

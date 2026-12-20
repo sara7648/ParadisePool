@@ -1,6 +1,7 @@
 import { Inject, Injectable, forwardRef } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { UsersService } from 'src/users/users.service';
+import { config } from 'src/config';
 
 @Injectable()
 export class EmailService {
@@ -95,8 +96,8 @@ export class EmailService {
     return await nodemailer.createTransport({
       service: 'Gmail',
       auth: {
-        user: 'paradisepool232@gmail.com',
-        pass: 'chyjbntzrtqnzjav',
+        user: config.emailUser,
+        pass: config.emailPass,
       },
       secure: false, // Set secure to false
       tls: {

@@ -78,7 +78,6 @@ export class UsersService {
     const newUser = await new this.UserModel(reqUser).save();
     const payload = {
       email: newUser.email,
-      password: newUser.password,
       role: reqUser.role,
     };
     const access_token = await this.jwtService.signAsync(payload, {

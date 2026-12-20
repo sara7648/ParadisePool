@@ -39,11 +39,12 @@ export class AuthService {
     if (!(await bcrypt.compare(password, foundUser.password))) {
       throw new UnauthorizedException();
     }
-    return this.getToken(email, password, foundUser.role);
+    return this.getToken(email, foundUser.role);
   }
 
-  async getToken(email: string, password: string, role: Role) {
-    const payload = { email: email, password: password, role: role };
+  // The token is readable by anyone who holds it, so it must not contain the password.
+  async getToken(email: string, role: Role) {
+    const payload = { email: email, role: role };
     const access_token = await this.jwtService.signAsync(payload, {
       expiresIn: '6h', // Token expires after 6 hours.
       secret: jwtConstants.secret, // Secret key for JWT

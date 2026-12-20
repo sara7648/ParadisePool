@@ -22,7 +22,8 @@ interface WeatherData {
     visibility: number;
 }
 
-const API_KEY = 'a319648e388d2cf5d1d2794f83fe98d8';
+// Set VITE_OPENWEATHER_API_KEY in React.tsx/.env.local (see .env.example).
+const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
 const LATITUDE = '31.926614007416106';
 const LONGITUDE = '35.041902450100054';
 const API_URL = `https://api.openweathermap.org/data/2.5/weather?lat=${LATITUDE}&lon=${LONGITUDE}&units=metric&appid=${API_KEY}`;

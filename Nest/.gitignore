@@ -33,3 +33,7 @@ lerna-debug.log*
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+# Local environment files with secrets (template is .env.example)
+.env
+.env.*
+!.env.example
