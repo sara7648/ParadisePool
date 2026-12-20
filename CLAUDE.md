@@ -10,8 +10,6 @@ The repo has two independent npm projects, each with its own `node_modules`:
 - `Nest/` is the backend (NestJS 9, Mongoose 7, JWT auth).
 - `React.tsx/` is the frontend (React 18 + Vite 4 + TypeScript, MUI).
 
-The top-level `SwimmingPool/` folder holds only a leftover README.
-
 ## Configuration
 
 Secrets live in git-ignored env files and must never be hardcoded:
