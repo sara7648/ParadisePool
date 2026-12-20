@@ -2,18 +2,22 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-import { addComment, getDetails } from '../api/api';
+import Paper from '@mui/material/Paper';
+import CircularProgress from '@mui/material/CircularProgress';
+import { addComment, GetCookie, getDetails } from '../api/api';
 import { useEffect, useState } from 'react';
-import { Alert} from '@mui/material';
+import { Alert } from '@mui/material';
 import CollapsibleTable from './CollapsibleTable';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
-import contact from '../assets/SwimmingPool/contact.gif'
+import ContactSupportIcon from '@mui/icons-material/ContactSupport';
+import MarkEmailReadIcon from '@mui/icons-material/MarkEmailRead';
+import SendIcon from '@mui/icons-material/Send';
 import * as React from 'react';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import MarkUnreadChatAltIcon from '@mui/icons-material/MarkUnreadChatAlt';
+import PageHeader from './common/PageHeader';
+import { StateView } from './common/StateViews';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -28,13 +32,13 @@ function CustomTabPanel(props: TabPanelProps) {
     <div
       role="tabpanel"
       hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
+      id={`contact-tabpanel-${index}`}
+      aria-labelledby={`contact-tab-${index}`}
       {...other}
     >
       {value === index && (
-        <Box sx={{ p: 3 }}>
-          <Typography>{children}</Typography>
+        <Box sx={{ p: { xs: 2, sm: 3 } }}>
+          {children}
         </Box>
       )}
     </div>
@@ -43,14 +47,16 @@ function CustomTabPanel(props: TabPanelProps) {
 
 function a11yProps(index: number) {
   return {
-    id: `simple-tab-${index}`,
-    'aria-controls': `simple-tabpanel-${index}`,
+    id: `contact-tab-${index}`,
+    'aria-controls': `contact-tabpanel-${index}`,
   };
 }
 
 export default function BasicTabs() {
-  const [value, setValue] = useState(0);
+  // Signed-out visitors start on the form, since they have no messages to show.
+  const [value, setValue] = useState(GetCookie() ? 0 : 1);
   const [status, setStatus] = useState(0);
+  const [sending, setSending] = useState(false);
   const [details, setDetails] = useState({
     firstName: '',
     address: '',
@@ -87,7 +93,9 @@ export default function BasicTabs() {
     const email = data.get('email') || '';
     const content = data.get('Content') || '';
 
+    setSending(true);
     const res = await addComment({ firstName, email, address, content });
+    setSending(false);
     setStatus(res);
   };
 
@@ -97,104 +105,111 @@ export default function BasicTabs() {
 
 
   return (
-    <Box sx={{ width: '70vw', height: '70vh' }}>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs
-          value={value}
-          onChange={handleChange2}
-          aria-label="basic tabs example"        >
-          <Tab label="Messages" icon={<MarkUnreadChatAltIcon />} {...a11yProps(0)} />
-          <Tab label="New Message" icon={<AnnouncementIcon />} {...a11yProps(1)} />
-        
-        </Tabs>
-      </Box>
-      <CustomTabPanel value={value} index={0}>
-        <CollapsibleTable />
-      </CustomTabPanel>
-      <CustomTabPanel value={value} index={1}>
-        <Container component="main" maxWidth="xs">
+    <>
+      <PageHeader
+        icon={<ContactSupportIcon />}
+        title="Contact us"
+        subtitle="Questions, requests or feedback? Send us a message and we'll reply here."
+      />
+      <Paper variant="outlined" sx={{ maxWidth: 820, mx: 'auto', overflow: 'hidden' }}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', px: { xs: 1, sm: 2 } }}>
+          <Tabs value={value} onChange={handleChange2} aria-label="Contact sections" variant="fullWidth">
+            <Tab label="My messages" icon={<MarkUnreadChatAltIcon />} iconPosition="start" {...a11yProps(0)} />
+            <Tab label="New message" icon={<AnnouncementIcon />} iconPosition="start" {...a11yProps(1)} />
+          </Tabs>
+        </Box>
+        <CustomTabPanel value={value} index={0}>
+          <CollapsibleTable onNewMessage={() => setValue(1)} />
+        </CustomTabPanel>
+        <CustomTabPanel value={value} index={1}>
           {status == 201 ? (
-            <Box sx={{ pt: 0.2 }}>
-              <Typography variant="h4" gutterBottom color={'#1976d2'}>
-                Your request has been successfully received...
-              </Typography>
-              <img src={contact} width='400vw'/>
-            </Box>
+            <StateView
+              icon={<MarkEmailReadIcon />}
+              tone="success"
+              title="Thanks, your message was sent"
+              message="Our team will get back to you soon. You'll find the reply under My messages."
+              actionLabel="Go to my messages"
+              onAction={() => { setStatus(0); setValue(0); }}
+            />
           ) : (
-            <Box>
+            <Box component="form" onSubmit={handleSubmit}>
               {status === undefined && (
-                <Alert severity="warning">
-                  Ooops... Fail to connect server, try later...
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  We can't reach the server right now. Please try again later.
                 </Alert>
               )}
-              <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1 }}>
-                <Grid container>
-                  <Grid item xs={12}>
-                    <TextField
-                      autoComplete="given-name"
-                      margin="normal"
-                      name="firstName"
-                      required
-                      fullWidth
-                      id="firstName"
-                      label="First Name"
-                      value={details.firstName}
-                      onChange={handleChange}
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      required
-                      fullWidth
-                      id="address"
-                      label="Address"
-                      name="address"
-                      value={details.address}
-                      onChange={handleChange}
-                      autoComplete="address"
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      margin="normal"
-                      required
-                      fullWidth
-                      id="email"
-                      label="Email Address"
-                      name="email"
-                      value={details.email}
-                      onChange={handleChange}
-                      autoComplete="email"
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      margin="normal"
-                      required
-                      fullWidth
-                      multiline
-                      rows={3}
-                      id="Content"
-                      label="Content"
-                      name="Content"
-                      autoFocus
-                    />
-                  </Grid>
+              {status === 401 && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  Please sign in to send us a message.
+                </Alert>
+              )}
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    autoComplete="given-name"
+                    name="firstName"
+                    required
+                    fullWidth
+                    id="firstName"
+                    label="First name"
+                    value={details.firstName}
+                    onChange={handleChange}
+                  />
                 </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    required
+                    fullWidth
+                    id="email"
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    value={details.email}
+                    onChange={handleChange}
+                    autoComplete="email"
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    required
+                    fullWidth
+                    id="address"
+                    label="Address"
+                    name="address"
+                    value={details.address}
+                    onChange={handleChange}
+                    autoComplete="street-address"
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    required
+                    fullWidth
+                    multiline
+                    minRows={5}
+                    id="Content"
+                    label="Your message"
+                    name="Content"
+                    placeholder="How can we help?"
+                  />
+                </Grid>
+              </Grid>
 
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
                 <Button
                   type="submit"
-                  fullWidth
                   variant="contained"
-                  sx={{ mt: 3, mb: 2 }}
+                  size="large"
+                  disabled={sending}
+                  endIcon={sending ? <CircularProgress size={18} color="inherit" /> : <SendIcon />}
                 >
-                  Send
+                  {sending ? 'Sending…' : 'Send message'}
                 </Button>
               </Box>
             </Box>
           )}
-        </Container>
-      </CustomTabPanel>
-    </Box>
+        </CustomTabPanel>
+      </Paper>
+    </>
   );
 }

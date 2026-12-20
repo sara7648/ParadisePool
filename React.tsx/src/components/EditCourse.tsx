@@ -1,37 +1,27 @@
 import { Dayjs } from 'dayjs'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker'
-import CssBaseline from '@mui/material/CssBaseline'
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
 import {
-  FormControl,
-  InputLabel,
-  TextField,
-  Select,
-  MenuItem,
-  Button,
-  Grid,
-  Typography,
   Alert,
+  Box,
+  Button,
+  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
+  IconButton,
 } from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
 import { updateCourse, getCoursesType } from '../api/api'
 import dayjs from 'dayjs'
 import utcPlugin from 'dayjs/plugin/utc'
+import CourseFormFields from './common/CourseFormFields'
 
 dayjs.extend(utcPlugin)
 
-const defaultTheme = createTheme()
-
 export default function EditCourse(props: any) {
   const [fail, setFail] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [CoursesType, setCoursesType] = useState<string[]>([])
   const [formErrors, setFormErrors] = useState({
     startDate: false,
@@ -43,10 +33,8 @@ export default function EditCourse(props: any) {
       const res = await getCoursesType()
       switch (res) {
         case 403:
-          // nav('/')
           break
         case 401:
-          // nav('sign-in')
           break
         default:
           setCoursesType(res)
@@ -96,7 +84,9 @@ export default function EditCourse(props: any) {
         capacity: course.capacity,
       }
 
+      setSaving(true)
       const res = await updateCourse(props.prop._id, updateData)
+      setSaving(false)
 
       if (res && typeof res === 'object' && '_id' in res) {
         setFail(false)
@@ -144,178 +134,42 @@ export default function EditCourse(props: any) {
   }
 
   return (
-    <ThemeProvider theme={defaultTheme}>
-      <Dialog open={true} onClose={props.onClose} maxWidth="xs" fullWidth>
-        <DialogTitle>Edit Course</DialogTitle>
-        <DialogContent>
-          <form onSubmit={handleSubmit}>
-            <Grid container spacing={2} sx={{ mt: 1 }}>
-              <Grid item xs={12}>
-                <TextField
-                  label="Teacher Name"
-                  name="TeacherName"
-                  value={course.TeacherName}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControl fullWidth>
-                  <InputLabel id="course-label">Course Type</InputLabel>
-                  <Select
-                    label="course-label"
-                    id="course"
-                    name="CoursesType"
-                    value={course.CoursesType || ''}
-                    onChange={handleChange}
-                    required
-                  >
-                    {CoursesType.map((type) => (
-                      <MenuItem key={type} value={type}>
-                        {type}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12}>
-                <FormControl fullWidth>
-                  <InputLabel id="gender-label">Gender</InputLabel>
-                  <Select
-                    label="Gender"
-                    id="gender"
-                    name="Gender"
-                    value={course.Gender}
-                    onChange={handleChange}
-                    required
-                  >
-                    <MenuItem value="Male">Male</MenuItem>
-                    <MenuItem value="Female">Female</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item>
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                      <DateTimePicker
-                        label="Start Date"
-                        value={course.StartDate}
-                        onChange={(date) =>
-                          handleDateTimeChange(date, 'StartDate')
-                        }
-                        disablePast
-                        format="DD/MM/YYYY hh:mm A"
-                      />
-                    </LocalizationProvider>
-                  </Grid>
-                  <Grid item>
-                    {formErrors.startDate && !fail && (
-                      <Typography variant="caption" color="error">
-                        Start Date is required
-                      </Typography>
-                    )}
-                    {formErrors.startDate && formErrors.endDate && fail && (
-                      <Typography variant="caption" color="error">
-                        Change date
-                      </Typography>
-                    )}
-                  </Grid>
-                </Grid>
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item>
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                      <DateTimePicker
-                        label="End Date"
-                        value={course.EndDate}
-                        onChange={(date) =>
-                          handleDateTimeChange(date, 'EndDate')
-                        }
-                        disablePast
-                        minDateTime={course.StartDate}
-                        format="DD/MM/YYYY"
-                      />
-                    </LocalizationProvider>
-                  </Grid>
-                  <Grid item>
-                    {formErrors.endDate && !fail && (
-                      <Typography variant="caption" color="error">
-                        End Date is required
-                      </Typography>
-                    )}
-                    {formErrors.startDate && formErrors.endDate && fail && (
-                      <Typography variant="caption" color="error">
-                        Change Date
-                      </Typography>
-                    )}
-                  </Grid>
-                </Grid>
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Duration (hours)"
-                  type="number"
-                  name="duration"
-                  value={course.duration}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 1,
-                    max: 10,
-                  }}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Capacity"
-                  type="number"
-                  name="capacity"
-                  value={course.capacity}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 1,
-                    max: 250,
-                  }}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Price"
-                  type="number"
-                  name="price"
-                  value={course.price}
-                  disabled={course.CoursesType === 'Free swimming' || course.CoursesType === 'SwimmingForSubscribers'}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 0,
-                  }}
-                  fullWidth
-                  required
-                />
-                {fail && formErrors.startDate && formErrors.endDate && (
-                  <><br /><Alert severity="error">
-                    It is not possible to update the course at this time!!!
-                  </Alert><br /></>
-                )}
-              </Grid>
-            </Grid>
-          </form>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={props.onClose}>Cancel</Button>
-          <Button type="submit" onClick={handleSubmit} variant="contained" color="primary">
-            Update Course
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </ThemeProvider>
+    <Dialog open={true} onClose={props.onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pr: 1.5 }}>
+        Edit course
+        <IconButton aria-label="Close" onClick={props.onClose}>
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers>
+        <Box component="form" id="edit-course-form" onSubmit={handleSubmit}>
+          {fail && formErrors.startDate && formErrors.endDate && (
+            <Alert severity="error" sx={{ mb: 3 }}>
+              The course can't be updated at this time. Try different dates.
+            </Alert>
+          )}
+          <CourseFormFields
+            course={course}
+            courseTypes={CoursesType}
+            formErrors={formErrors}
+            fail={fail}
+            onChange={handleChange}
+            onDateChange={handleDateTimeChange}
+          />
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button onClick={props.onClose} color="inherit">Cancel</Button>
+        <Button
+          type="submit"
+          form="edit-course-form"
+          variant="contained"
+          disabled={saving}
+          startIcon={saving ? <CircularProgress size={18} color="inherit" /> : undefined}
+        >
+          {saving ? 'Saving…' : 'Save changes'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }

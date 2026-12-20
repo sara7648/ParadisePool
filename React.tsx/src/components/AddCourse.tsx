@@ -1,35 +1,21 @@
 import { Dayjs } from 'dayjs'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker'
-import CssBaseline from '@mui/material/CssBaseline'
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
-import {
-  FormControl,
-  InputLabel,
-  TextField,
-  Select,
-  MenuItem,
-  Button,
-  Grid,
-  Typography,
-  Alert,
-} from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Divider, Stack } from '@mui/material'
+import AddCircleIcon from '@mui/icons-material/AddCircle'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { addCourse, getCoursesType } from '../api/api'
 import { useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import utcPlugin from 'dayjs/plugin/utc'
+import PageHeader from './common/PageHeader'
+import CourseFormFields from './common/CourseFormFields'
 
 dayjs.extend(utcPlugin)
-
-const defaultTheme = createTheme()
 
 export default function AddCourse() {
   const nav = useNavigate()
   const [fail, setFail] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [CoursesType, setCoursesType] = useState<string[]>([])
   const [formErrors, setFormErrors] = useState({
     startDate: false,
@@ -44,7 +30,7 @@ export default function AddCourse() {
           nav('/')
           break
         case 401:
-          nav('sign-in')
+          nav('/sign-in')
           break
         default:
           setCoursesType(res)
@@ -83,6 +69,7 @@ export default function AddCourse() {
         ? course.EndDate.toISOString()
         : new Date().toISOString()
 
+      setSaving(true)
       const res = await addCourse(
         course.TeacherName,
         course.NumberOfMeeting,
@@ -94,12 +81,11 @@ export default function AddCourse() {
         course.price,
         course.capacity,
       )
+      setSaving(false)
 
       setFormErrors({ startDate: false, endDate: false })
-      let [newCourse, schedule] = [, ''];
       if (res != false) {
         setFail(false);
-        [newCourse, schedule] = res
         nav('/courseSchedule', { state: { res } })
       } else {
         setFail(true)
@@ -143,188 +129,49 @@ export default function AddCourse() {
   }
 
   return (
-    <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
-        <CssBaseline />
-        <Box
-          sx={{
-            marginTop: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
-
-          <form onSubmit={handleSubmit}>
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <TextField
-                  label="Teacher Name"
-                  name="TeacherName"
-                  value={course.TeacherName}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControl fullWidth>
-                  <InputLabel id="course-label">Course Type</InputLabel>
-                  <Select
-                    label="course-label"
-                    id="course"
-                    name="CoursesType"
-                    value={course.CoursesType || ''}
-                    onChange={handleChange}
-                    required
-                  >
-                    {CoursesType.map((type) => (
-                      <MenuItem key={type} value={type}>
-                        {type}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12}>
-                <FormControl fullWidth>
-                  <InputLabel id="gender-label">Gender</InputLabel>
-                  <Select
-                    label="Gender"
-                    id="gender"
-                    name="Gender"
-                    value={course.Gender}
-                    onChange={handleChange}
-                    required
-                  >
-                    <MenuItem value="Male">Male</MenuItem>
-                    <MenuItem value="Female">Female</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item>
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                      <DateTimePicker
-                        label="Start Date"
-                        value={course.StartDate}
-                        onChange={(date) =>
-                          handleDateTimeChange(date, 'StartDate')
-                        }
-                        disablePast
-                        format="DD/MM/YYYY hh:mm A"
-                      />
-                    </LocalizationProvider>
-                  </Grid>
-                  <Grid item>
-                    {formErrors.startDate && !fail && (
-                      <Typography variant="caption" color="error">
-                        Start Date is required
-                      </Typography>
-                    )}
-                    {formErrors.startDate && formErrors.endDate && fail && (
-                      <Typography variant="caption" color="error">
-                        Change date
-                      </Typography>
-                    )}
-                  </Grid>
-                </Grid>
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <Grid container spacing={1} alignItems="center">
-                  <Grid item>
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                      <DateTimePicker
-                        label="End Date"
-                        value={course.EndDate}
-                        onChange={(date) =>
-                          handleDateTimeChange(date, 'EndDate')
-                        }
-                        disablePast
-                        minDateTime={course.StartDate}
-                        format="DD/MM/YYYY"
-                      />
-                    </LocalizationProvider>
-                  </Grid>
-                  <Grid item>
-                    {formErrors.endDate && !fail && (
-                      <Typography variant="caption" color="error">
-                        End Date is required
-                      </Typography>
-                    )}
-                    {formErrors.startDate && formErrors.endDate && fail && (
-                      <Typography variant="caption" color="error">
-                        Change Date
-                      </Typography>
-                    )}
-                  </Grid>
-                </Grid>
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Duration (hours)"
-                  type="number"
-                  name="duration"
-                  value={course.duration}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 1,
-                    max: 10,
-                  }}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Capacity"
-                  type="number"
-                  name="capacity"
-                  value={course.capacity}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 1,
-                    max: 250,
-                  }}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  label="Price"
-                  type="number"
-                  name="price"
-                  value={course.price}
-                  disabled={course.CoursesType === 'Free swimming' || course.CoursesType === 'SwimmingForSubscribers'}
-                  onChange={handleChange}
-                  inputProps={{
-                    min: 0,
-                  }}
-                  fullWidth
-                  required
-                />{fail && formErrors.startDate && formErrors.endDate && (
-                  <><br /><Alert severity="error">
-                    It is not possible to add the course at this time!!!
-                  </Alert><br /></>
-                )}
-              </Grid>
-
-              <Grid item xs={12}>
-                <Button type="submit" variant="contained" color="primary">
-                  Add Course
-                </Button>
-              </Grid>
-            </Grid>
-
-          </form>
-
-        </Box>
-      </Container>
-    </ThemeProvider>
-
+    <>
+      <PageHeader
+        icon={<AddCircleIcon />}
+        title="Add a course"
+        subtitle="The schedule is created from the dates and duration you choose."
+        actions={
+          <Button color="inherit" startIcon={<ArrowBackIcon />} onClick={() => nav('/manageCourses')}>
+            Back to courses
+          </Button>
+        }
+      />
+      <Card sx={{ maxWidth: 760, mx: 'auto' }}>
+        <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
+          <Box component="form" onSubmit={handleSubmit}>
+            {fail && formErrors.startDate && formErrors.endDate && (
+              <Alert severity="error" sx={{ mb: 3 }}>
+                The course can't be added at this time. Try different dates.
+              </Alert>
+            )}
+            <CourseFormFields
+              course={course}
+              courseTypes={CoursesType}
+              formErrors={formErrors}
+              fail={fail}
+              onChange={handleChange}
+              onDateChange={handleDateTimeChange}
+            />
+            <Divider sx={{ my: 3 }} />
+            <Stack direction="row" justifyContent="flex-end" spacing={1}>
+              <Button color="inherit" onClick={() => nav('/manageCourses')}>Cancel</Button>
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                disabled={saving}
+                startIcon={saving ? <CircularProgress size={18} color="inherit" /> : undefined}
+              >
+                {saving ? 'Adding…' : 'Add course'}
+              </Button>
+            </Stack>
+          </Box>
+        </CardContent>
+      </Card>
+    </>
   )
 }

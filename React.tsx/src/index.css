@@ -1,69 +1,75 @@
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
+/* Global base styles. Colours, type and component looks come from the MUI theme in theme.ts. */
+html,
+body,
+#root {
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
-  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+img {
+  max-width: 100%;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
+/* FullCalendar, restyled to match the site theme. */
+.fc {
+  --fc-border-color: rgba(15, 42, 61, 0.08);
+  --fc-today-bg-color: rgba(2, 119, 189, 0.08);
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: rgba(15, 42, 61, 0.15);
+  --fc-button-text-color: #0f2a3d;
+  --fc-button-hover-bg-color: #eaf4fa;
+  --fc-button-hover-border-color: rgba(2, 119, 189, 0.4);
+  --fc-button-active-bg-color: #0277bd;
+  --fc-button-active-border-color: #0277bd;
+  --fc-event-border-color: transparent;
   font-family: inherit;
-  background-color: #1a1a1a;
+}
+.fc .fc-toolbar-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f2a3d;
+}
+.fc .fc-button {
+  border-radius: 10px;
+  font-weight: 600;
+  text-transform: none;
+  box-shadow: none !important;
+  padding: 0.35rem 0.8rem;
+}
+.fc .fc-col-header-cell-cushion {
+  color: #4a6275;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 4px;
+  text-decoration: none;
+}
+.fc .fc-daygrid-day-number {
+  color: #0f2a3d;
+  font-weight: 500;
+  text-decoration: none;
+}
+.fc .fc-daygrid-day {
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: background-color 0.15s;
 }
-button:hover {
-  border-color: #646cff;
+.fc .fc-daygrid-day:hover {
+  background-color: rgba(2, 119, 189, 0.04);
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+.fc .fc-daygrid-event {
+  border-radius: 6px;
+  padding: 1px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+.fc .fc-daygrid-dot-event .fc-event-title {
+  font-weight: 600;
 }

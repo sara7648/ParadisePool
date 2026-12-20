@@ -2,29 +2,69 @@ import React, { useEffect, useState } from 'react'
 import {
     BarChart,
     Bar,
-    LineChart,
-    Line,
-    ScatterChart,
-    Scatter,
     XAxis,
     YAxis,
     CartesianGrid,
     Tooltip,
-    Cell,
+    LabelList,
+    ResponsiveContainer,
 } from 'recharts'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import ToggleButton from '@mui/material/ToggleButton'
 import { addSatisfaction, checkSatisfaction, getSatisfaction } from '../api/api'
-import { Alert, TextField, Typography } from '@mui/material'
-import { Button } from 'react-bootstrap'
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    CircularProgress,
+    Grid,
+    Paper,
+    Slider,
+    Stack,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
+    Typography,
+    useTheme,
+} from '@mui/material'
+import EqualizerIcon from '@mui/icons-material/Equalizer'
+import BarChartIcon from '@mui/icons-material/BarChart'
+import TableRowsIcon from '@mui/icons-material/TableRows'
+import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt'
+import EventRepeatIcon from '@mui/icons-material/EventRepeat'
+import PageHeader from './common/PageHeader'
+import { LoadingState, ServerErrorState, SignInRequiredState, StateView } from './common/StateViews'
+
+const categories = [
+    { key: 'Service', label: 'Service' },
+    { key: 'Availability', label: 'Availability' },
+    { key: 'Cleanly', label: 'Cleanliness' },
+    { key: 'lessons', label: 'Lessons' },
+    { key: 'Staff', label: 'Staff' },
+] as const;
+
+type ChartRow = { name: string; value: number };
+
 export default function Satisfaction() {
-    const [addToday, setAddToday] = useState<number | undefined>(0);
-    const [scatterChartData, setScatterChartData] = useState<any[] | undefined>(undefined);
-    const [chartData, setChartData] = useState<any[] | undefined>(undefined);
+    const theme = useTheme();
+    const [addToday, setAddToday] = useState<number | undefined>(-1);
+    // null while loading; an array once loaded; false if it could not be loaded.
+    const [chartData, setChartData] = useState<ChartRow[] | null | false>(null);
+    const [responses, setResponses] = useState(0);
+    const [view, setView] = useState<'chart' | 'table'>('chart');
+    const [sending, setSending] = useState(false);
+
     const handleResponse = (response: number | undefined) => {
         switch (response) {
+            case 0:
+                setAddToday(0)     // can add today's feedback
+                break;
             case 200:
-                setAddToday(200)   //enable to add satisfaction
+                setAddToday(200)   // feedback was just sent
                 break;
             case 409:
                 setAddToday(409);
@@ -39,137 +79,49 @@ export default function Satisfaction() {
                 break;
         }
     }
-    useEffect(() => {
-        const fetchSatisfactionData = async () => {
-            const res = await checkSatisfaction();
-            console.log(res, 'wdsfdgfgh');
-
-            handleResponse(res == 200 ? 0 : res);
-
-            const response = await getSatisfaction();
-            handleResponse(response);
-
-            const averages = calculateAverage(response);
-            setChartData([
-                { name: 'Service', value: averages.Service },
-                { name: 'Availability', value: averages.Availability },
-                { name: 'Cleanly', value: averages.Cleanly },
-                { name: 'lessons', value: averages.lessons },
-                { name: 'Staff', value: averages.Staff },
-            ]);
-            setScatterChartData([
-                { x: 'Availability', y: averages.Availability },
-                { x: 'Cleanly', y: averages.Cleanly },
-                { x: 'Service', y: averages.Service },
-                { x: 'Staff', y: averages.Staff },
-                { x: 'lessons', y: averages.lessons },
-            ]);
-        }
-
-        fetchSatisfactionData();
-
-
-    }, []);
 
     const calculateAverage = (data: any[]) => {
         const averages: any = {};
-        const paramKeys = ['Service', 'Availability', 'Cleanly', 'lessons', 'Staff'];
-
-        paramKeys.forEach((param) => {
-            const sum = data.reduce((acc, item) => acc + item[param], 0);
-            averages[param] = sum / data.length;
+        categories.forEach(({ key }) => {
+            const sum = data.reduce((acc, item) => acc + Number(item[key] || 0), 0);
+            averages[key] = data.length ? sum / data.length : 0;
         });
-
         return averages;
     };
 
-
-
-
-
-    const getRandomColor = () => {
-        const letters = '0123456789ABCDEF'
-        let color = '#'
-        for (let i = 0; i < 6; i++) {
-            color += letters[Math.floor(Math.random() * 16)]
+    const showResults = (data: unknown) => {
+        if (!Array.isArray(data)) {
+            setChartData(false);
+            return;
         }
-        return color
-    }
-
-    const getChartComponent = (data: any[] | undefined, type: string) => {
-        switch (type) {
-            case 'bar':
-                return (
-                    <BarChart width={600} height={400} data={data}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip />
-                        {/* <Legend /> */}
-                        <Bar dataKey="value">
-                            {data?.map((_entry: any, index: any) => (
-                                <Cell key={`cell-${index}`} fill={getRandomColor()} />
-                            ))}
-                        </Bar>
-                    </BarChart>
-                )
-            case 'line':
-                return (
-                    <LineChart width={600} height={400} data={data}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip />
-                        {/* <Legend /> */}
-                        <Line dataKey="value" stroke={getRandomColor()} />
-                    </LineChart>
-                )
-            case 'scatter':
-                return (
-                    <div>
-                        <ScatterChart width={600} height={400}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="x" />
-                            <YAxis dataKey="y" />
-                            <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                            <Scatter data={scatterChartData} fill={getRandomColor()} />
-                        </ScatterChart>
-                    </div>
-                );
-
-            default:
-                return null
-        }
-    }
-
-    const [chartType, setChartType] = useState('bar')
-    const [satisfaction, setSatisfaction] = useState({
-        Service: 0,
-        Availability: 0,
-        Cleanly: 0,
-        lessons: 0,
-        Staff: 0,
-    });
-
-    const handleChartType = (
-        _event: any,
-        newChartType: React.SetStateAction<string> | null,
-    ) => {
-        if (newChartType !== null) {
-            setChartType(newChartType)
-        }
-    }
-
-    const handleChange = (event: any) => {
-        const { name, value } = event.target;
-        setSatisfaction((prevSatisfaction) => ({
-            ...prevSatisfaction,
-            [name as number]: value,
-        }));
+        const averages = calculateAverage(data);
+        setResponses(data.length);
+        setChartData(categories.map(({ key, label }) => ({ name: label, value: Math.round(averages[key] * 10) / 10 })));
     };
 
-    const handleSubmit = async () => {
-        // event.preventDefault();
+    useEffect(() => {
+        const fetchSatisfactionData = async () => {
+            const res = await checkSatisfaction();
+            handleResponse(res == 200 ? 0 : res);
+
+            const response = await getSatisfaction();
+            showResults(response);
+        }
+
+        fetchSatisfactionData();
+    }, []);
+
+    const [satisfaction, setSatisfaction] = useState({
+        Service: 50,
+        Availability: 50,
+        Cleanly: 50,
+        lessons: 50,
+        Staff: 50,
+    });
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setSending(true);
         const response = await addSatisfaction(
             satisfaction.Service,
             satisfaction.Availability,
@@ -177,124 +129,164 @@ export default function Satisfaction() {
             satisfaction.lessons,
             satisfaction.Staff
         );
-        const averages = calculateAverage(response); // Calculate new averages
-        setChartData([
-            { name: 'Service', value: averages.Service },
-            { name: 'Availability', value: averages.Availability },
-            { name: 'Cleanly', value: averages.Cleanly },
-            { name: 'lessons', value: averages.lessons },
-            { name: 'Staff', value: averages.Staff },
-        ]);
-        handleResponse(response);
+        setSending(false);
+        if (Array.isArray(response)) {
+            // [all feedback, status]
+            showResults(response[0]);
+            handleResponse(200);
+        } else {
+            handleResponse(response);
+        }
     }
+
+    const overall = chartData && responses > 0
+        ? Math.round(chartData.reduce((acc, row) => acc + row.value, 0) / chartData.length)
+        : null;
+
+    const ink = theme.palette.text.secondary;
+    const grid = theme.palette.divider;
+
+    const results = chartData === null ? (
+        <LoadingState compact label="Loading results…" />
+    ) : chartData === false ? (
+        <ServerErrorState compact />
+    ) : responses === 0 ? (
+        <StateView compact icon={<EqualizerIcon />} title="No feedback yet" message="Be the first to tell us how we're doing." />
+    ) : view === 'chart' ? (
+        <Box sx={{ width: '100%', height: 320 }} role="img" aria-label="Average score for each category, out of 100">
+            <ResponsiveContainer>
+                <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 8 }} barCategoryGap={10}>
+                    <CartesianGrid horizontal={false} stroke={grid} />
+                    <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fill: ink, fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={96} tick={{ fill: theme.palette.text.primary, fontSize: 13 }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                        cursor={{ fill: 'rgba(2,119,189,0.06)' }}
+                        formatter={(value: number) => [`${value} / 100`, 'Average score']}
+                        contentStyle={{ borderRadius: 10, border: `1px solid ${grid}`, boxShadow: '0 4px 16px rgba(15,42,61,0.12)' }}
+                    />
+                    <Bar dataKey="value" fill={theme.palette.primary.main} radius={[0, 4, 4, 0]} maxBarSize={28} isAnimationActive={false}>
+                        <LabelList dataKey="value" position="right" style={{ fill: theme.palette.text.primary, fontSize: 12, fontWeight: 600 }} />
+                    </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </Box>
+    ) : (
+        <Table size="small" aria-label="Average score for each category">
+            <TableHead>
+                <TableRow>
+                    <TableCell>Category</TableCell>
+                    <TableCell align="right">Average score (out of 100)</TableCell>
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {chartData.map((row) => (
+                    <TableRow key={row.name}>
+                        <TableCell>{row.name}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>{row.value}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
+
+    const feedbackPanel =
+        addToday === -1 ? (
+            <LoadingState compact />
+        ) : addToday === 0 ? (
+            <Box component="form" onSubmit={handleSubmit}>
+                <Typography variant="h6" component="h2">Rate your visit</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                    Move each slider from 1 (poor) to 100 (excellent).
+                </Typography>
+                <Stack spacing={2.5}>
+                    {categories.map(({ key, label }) => (
+                        <Box key={key}>
+                            <Stack direction="row" justifyContent="space-between">
+                                <Typography id={`slider-${key}`} sx={{ fontWeight: 600 }}>{label}</Typography>
+                                <Typography color="primary.main" sx={{ fontWeight: 700 }}>{satisfaction[key]}</Typography>
+                            </Stack>
+                            <Slider
+                                aria-labelledby={`slider-${key}`}
+                                value={satisfaction[key]}
+                                min={1}
+                                max={100}
+                                onChange={(_e, value) => setSatisfaction((prev) => ({ ...prev, [key]: value as number }))}
+                            />
+                        </Box>
+                    ))}
+                </Stack>
+                <Button
+                    type="submit"
+                    variant="contained"
+                    size="large"
+                    fullWidth
+                    disabled={sending}
+                    startIcon={sending ? <CircularProgress size={18} color="inherit" /> : undefined}
+                    sx={{ mt: 2 }}
+                >
+                    {sending ? 'Sending…' : 'Send feedback'}
+                </Button>
+            </Box>
+        ) : addToday === 200 ? (
+            <StateView compact icon={<ThumbUpAltIcon />} tone="success" title="Thank you for your feedback!" message="We will use it to improve our service." />
+        ) : addToday === 409 ? (
+            <StateView compact icon={<EventRepeatIcon />} tone="info" title="You already rated us today" message="You can share feedback once a day. Come back tomorrow!" />
+        ) : addToday === 401 ? (
+            <SignInRequiredState compact message="Sign in to share your feedback with us." />
+        ) : (
+            <Alert severity="warning">We can't reach the server right now. Please try again later.</Alert>
+        );
 
     return (
         <>
-            <div style={{ width: 600, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <ToggleButtonGroup
-                    value={chartType}
-                    exclusive
-                    onChange={handleChartType}
-                    aria-label="chart type"
-                    fullWidth
-                >
-                    {['bar', 'line', 'scatter'].map((type) => (
-                        <ToggleButton key={type} value={type} aria-label="left aligned">
-                            {type}
-                        </ToggleButton>
-                    ))}
-                </ToggleButtonGroup>
-                {getChartComponent(
-                    chartType === 'bar'
-                        ? chartData // Use chartData instead of barChartData
-                        : chartType === 'line'
-                            ? chartData // Use chartData instead of lineChartData
-                            : chartData, // Use chartData instead of scatterChartData
-                    chartType
-                )}
-            </div>
-            {addToday === 0 ? (<><br /><Typography component="h1" variant="h5">
-                You can share us your satisfaction
-            </Typography>
-                <form onSubmit={handleSubmit}>
-                    <div id="satisfaction" style={{ display: 'flex' }}>
+            <PageHeader
+                icon={<EqualizerIcon />}
+                title="Satisfaction"
+                subtitle="How our swimmers rate us, and a place to tell us how we did."
+            />
+            <Grid container spacing={3}>
+                <Grid item xs={12} md={7}>
+                    <Card sx={{ height: '100%' }}>
+                        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
+                            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+                                <Box>
+                                    <Typography variant="h6" component="h2">What swimmers say</Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Average score per category, out of 100
+                                    </Typography>
+                                </Box>
+                                <ToggleButtonGroup
+                                    size="small"
+                                    value={view}
+                                    exclusive
+                                    onChange={(_e, v) => v && setView(v)}
+                                    aria-label="Show results as"
+                                >
+                                    <ToggleButton value="chart" aria-label="Chart"><BarChartIcon fontSize="small" /></ToggleButton>
+                                    <ToggleButton value="table" aria-label="Table"><TableRowsIcon fontSize="small" /></ToggleButton>
+                                </ToggleButtonGroup>
+                            </Stack>
 
-                        <TextField
-                            type="number"
-                            label="Service"
-                            name="Service"
-                            value={satisfaction.Service}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            inputProps={{
-                                min: 1,
-                                max: 100
-                            }} />
-
-                        <TextField
-                            type="number"
-                            label="Availability"
-                            name="Availability"
-                            value={satisfaction.Availability}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            inputProps={{
-                                min: 1,
-                                max: 100
-                            }} />
-
-                        <TextField
-                            type="number"
-                            label="Cleanly"
-                            name="Cleanly"
-                            value={satisfaction.Cleanly}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            inputProps={{
-                                min: 1,
-                                max: 100
-                            }} />
-
-                        <TextField
-                            type="number"
-                            label="lessons"
-                            name="lessons"
-                            value={satisfaction.lessons}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            inputProps={{
-                                min: 1,
-                                max: 100
-                            }} />
-
-                        <TextField
-                            type="number"
-                            label="Staff"
-                            name="Staff"
-                            value={satisfaction.Staff}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            inputProps={{
-                                min: 1,
-                                max: 100
-                            }} />
-                        <Button type="submit" variant="contained">
-                            submit
-                        </Button>
-                    </div>
-                </form>
-            </>) : addToday === 200 ?
-                <Alert severity="info">Thank you about your feedback! We will use it to improve the service 👌!</Alert> :
-                addToday === 409 ?
-                    <Alert severity="warning">   🌟 🌟Share a feedback Once a day  🌟 🌟</Alert> :
-                    addToday === 401 ? < Alert severity="info">To send feedback go <a href="/sign-in" style={{ textDecoration: 'underline', color: 'blue ' }}>SignIn🔒</a></Alert > :
-                        addToday === undefined ? <Alert severity="warning">Ooops... Fail to connect server, try later...</Alert> : null}
-            <div />
+                            {overall !== null && (
+                                <Paper variant="outlined" sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'baseline', gap: 1.5, borderRadius: 3 }}>
+                                    <Typography sx={{ fontSize: '2.25rem', fontWeight: 800, lineHeight: 1 }}>{overall}</Typography>
+                                    <Typography color="text.secondary">
+                                        overall score · {responses} {responses === 1 ? 'response' : 'responses'}
+                                    </Typography>
+                                </Paper>
+                            )}
+                            {results}
+                        </CardContent>
+                    </Card>
+                </Grid>
+                <Grid item xs={12} md={5}>
+                    <Card sx={{ height: '100%' }}>
+                        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
+                            {feedbackPanel}
+                        </CardContent>
+                    </Card>
+                </Grid>
+            </Grid>
         </>
     )
 }
