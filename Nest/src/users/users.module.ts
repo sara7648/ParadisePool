@@ -8,12 +8,18 @@ import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from 'src/Roles/roles.guard';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: User.name, schema: UserSchema }])],
-  providers: [UsersService, JwtService, {
-    provide: APP_GUARD,
-    useClass: RolesGuard
-  },],
+  imports: [
+    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+  ],
+  providers: [
+    UsersService,
+    JwtService,
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
   exports: [UsersService],
   controllers: [UsersController],
 })
-export class UsersModule { }
+export class UsersModule {}

@@ -5,7 +5,9 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  Post, Put, Req,
+  Post,
+  Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { CommentsService } from './comments.service';
@@ -18,12 +20,18 @@ import { log } from 'console';
 
 @Controller('comments')
 export class CommentsController {
-  constructor(private commentsService: CommentsService, private readonly authService: AuthService) { }
+  constructor(
+    private commentsService: CommentsService,
+    private readonly authService: AuthService,
+  ) {}
 
   @HttpCode(HttpStatus.CREATED)
   @Post('add')
   add(@Body('data') data: object, @Req() request) {
-    return this.commentsService.create(data, this.authService.extractTokenFromHeader(request));
+    return this.commentsService.create(
+      data,
+      this.authService.extractTokenFromHeader(request),
+    );
   }
 
   @HttpCode(HttpStatus.CREATED)
@@ -31,7 +39,10 @@ export class CommentsController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(Role.Admin)
   addFromManger(@Body('data') data: object, @Req() request) {
-    return this.commentsService.createFromManger(data, this.authService.extractTokenFromHeader(request));
+    return this.commentsService.createFromManger(
+      data,
+      this.authService.extractTokenFromHeader(request),
+    );
   }
 
   @HttpCode(HttpStatus.OK)
@@ -47,7 +58,9 @@ export class CommentsController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(Role.Admin, Role.User)
   getAmountOfNewReplyes(@Req() request) {
-    return this.commentsService.getAmountOfNewReply(this.authService.extractTokenFromHeader(request));
+    return this.commentsService.getAmountOfNewReply(
+      this.authService.extractTokenFromHeader(request),
+    );
   }
 
   @HttpCode(HttpStatus.OK)
@@ -56,11 +69,9 @@ export class CommentsController {
   @Roles(Role.Admin, Role.User)
   getCommentAndReply(@Req() request) {
     return this.commentsService.getCommentAndReply(
-      this.authService.extractTokenFromHeader(request)
+      this.authService.extractTokenFromHeader(request),
     );
   }
-
-
 
   @HttpCode(HttpStatus.OK)
   @Put(':commentId')
@@ -81,10 +92,8 @@ export class CommentsController {
   @HttpCode(HttpStatus.OK)
   @Post('reply')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(Role.Admin,Role.User)
+  @Roles(Role.Admin, Role.User)
   async reply(@Body() data: any) {
     return this.commentsService.reply(data.reply, data._id);
   }
-
-
 }

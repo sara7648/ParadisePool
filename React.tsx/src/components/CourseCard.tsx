@@ -26,7 +26,7 @@ export default function CourseCard(props: any) {
   
   const [openDialog, setOpenDialog] = useState(false);
   const isRegistrationFull = props.prop.capacity <= props.prop.register;
-  const show=props.prop.CoursesType!='SwimmingForSubscribers'&&props.prop.CoursesType!='Free swimming';
+  const show=props.prop.CoursesType!='SwimmingForSubscribers'&&props.prop.CoursesType!='free swimming';
   console.log("type",props.prop.CoursesType);
   console.log(props);
   

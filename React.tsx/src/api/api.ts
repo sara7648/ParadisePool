@@ -1888,6 +1888,21 @@ export const getCourses = async () => {
     }
 }
 
+export const updateCourse = async (id: string, updateData: any) => {
+    try {
+        const res = await api.put(`${config.api}/course/${id}`, updateData, {
+            headers: {
+                authorization: GetCookie(),
+            },
+        });
+        return res.data;
+    } catch (error: any) {
+        console.error('Error:', error);
+        console.log('Response status:', error?.response?.status);
+        return error?.response?.status;
+    }
+};
+
 export const getManageCourses = async () => {
     try {
         const res = await api.get(`${config.api}/course/getAll`)
